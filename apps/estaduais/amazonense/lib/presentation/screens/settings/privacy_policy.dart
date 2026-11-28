@@ -18,14 +18,14 @@ class PrivacyPolicyScreen extends StatelessWidget {
         child: Container(
           padding: const EdgeInsets.all(16),
           decoration: BoxDecoration(
-            color: const Color(0xFF454444),
+            color: Theme.of(context).cardColor,
             borderRadius: BorderRadius.circular(16),
           ),
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
               Text(
-                'Campeonato Amazonense',
+                '${AppConfig.appName} (com.zapscore.estadualamazonense)',
                 style: GoogleFonts.urbanist(
                   textStyle: context.textTheme.titleMedium!.copyWith(
                     fontWeight: FontWeight.bold,
@@ -47,28 +47,33 @@ class PrivacyPolicyScreen extends StatelessWidget {
               const Divider(),
               const Gap(12),
               Text(
-                '''1. INTRODUÇÃO
-O aplicativo Campeonato Amazonense está comprometido com a proteção da privacidade dos seus usuários. Esta Política de Privacidade descreve como coletamos, usamos, armazenamos e protegemos as suas informações ao utilizar nosso aplicativo.
+                '''1. INTRODUÇÃO E ESCOPO
+O aplicativo ${AppConfig.appName} (pacote com.zapscore.estadualamazonense), desenvolvido por Prolaser Dev no ecossistema ZapScore, está comprometido com a transparência e a proteção rigorosa da privacidade dos torcedores e usuários.
 
-2. INFORMAÇÕES COLETADAS
-- Dados de Dispositivo: Modelo, sistema operacional e identificador único de notificação (Token FCM).
-- Preferências de Uso: Clubes favoritos, preferências de notificações ativadas e idioma selecionado.
-- Dados de Conta (opcional): Nome e identificadores fornecidos voluntariamente.
+2. INFORMAÇÕES PROCESSADAS E TRATADAS
+O aplicativo NÃO exige cadastro, criação de conta ou inserção de dados pessoais identificáveis (como nome completo, CPF, telefone ou e-mail). Os únicos dados técnicos tratados são:
+- Token de Notificação Push (FCM Registration Token): Identificador técnico exclusivo para envio de notificações de gols, início de partidas e notícias.
+- Identificador de Publicidade do Android (Google Advertising ID / AAID): Utilizado pelo SDK do Google AdMob para exibição de anúncios relevantes, controle de frequência e conformidade com o consentimento do usuário.
+- Dados Técnicos e Diagnóstico: Modelo do aparelho, versão do sistema operacional e métricas de conectividade processadas sob criptografia HTTPS/TLS.
+- Preferências Locais: Clubes favoritos e configurações de alertas salvas exclusivamente no dispositivo (SharedPreferences).
 
-3. USO DAS INFORMAÇÕES
-Utilizamos seus dados para:
-- Enviar notificações em tempo real de gols, partidas e notícias dos seus times favoritos.
-- Personalizar o conteúdo e a experiência dentro do aplicativo.
-- Garantir a segurança e a estabilidade da aplicação.
+3. DADOS QUE NÃO COLETAMOS
+O aplicativo NÃO solicita e NÃO coleta permissões intrusivas, como câmera, microfone, lista de contatos, galeria de fotos, localização geográfica por GPS, Bluetooth ou registros de chamadas.
 
-4. COMPARTILHAMENTO DE DADOS
-Não vendemos nem compartilhamos seus dados pessoais com terceiros para fins comerciais. Dados anonimizados podem ser processados por provedores de infraestrutura (serviços de nuvem e notificações push).
+4. PERMISSÕES DECLARADAS NO ANDROID
+- INTERNET e ACCESS_NETWORK_STATE: Para sincronização da tabela oficial, placares em tempo real e chaveamento para o modo offline.
+- POST_NOTIFICATIONS: Para exibição de notificações de partidas no Android 13+.
 
-5. SEGURANÇA DOS DADOS
-Empregamos medidas técnicas e organizacionais avançadas de criptografia para proteger seus dados contra acesso não autorizado.
+5. SERVIÇOS DE TERCEIROS E MONETIZAÇÃO
+- Google AdMob (Google LLC): Exibição de anúncios de acordo com as políticas da Google Play e LGPD.
+- Firebase Cloud Messaging (Google LLC): Infraestrutura para envio seguro de notificações push.
 
-6. CONTATO E SUPORTE
-Dúvidas sobre nossa política de privacidade podem ser sanadas através dos canais oficiais de suporte do aplicativo Campeonato Amazonense.''',
+6. SEUS DIREITOS E GERENCIAMENTO (LGPD)
+O usuário pode a qualquer momento revogar permissões de notificações nas configurações do sistema operacional, redefinir ou apagar seu Advertising ID, ou gerenciar preferências de consentimento através do formulário de privacidade UMP integrado ao app.
+
+7. CONTATO
+Prolaser Dev (Ecossistema ZapScore)
+E-mail: contato@prolaserdev.com''',
                 style: GoogleFonts.urbanist(
                   textStyle: context.textTheme.bodySmall!.copyWith(
                     color: Theme.of(context).colorScheme.onSurface.withValues(alpha: 0.85),

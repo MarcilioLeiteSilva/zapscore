@@ -67,6 +67,15 @@ export class Amazonense2027SeederService implements OnApplicationBootstrap {
     }
 
     // 3. Upsert da Classificação Inicial (8 clubes zerados)
+    // Limpar quaisquer clubes legados ou espúrios da temporada 2027
+    await this.prisma.standing.deleteMany({
+      where: {
+        leagueId: league.id,
+        season: 2027,
+        teamId: { notIn: Array.from(teamDbMap.values()) },
+      },
+    });
+
     let rank = 1;
     for (const t of TEAMS_DEF) {
       const teamId = teamDbMap.get(t.key)!;

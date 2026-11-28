@@ -220,10 +220,14 @@ class CompetitionNormalizer {
       return a.date.compareTo(b.date);
     });
 
-    List<Standing> sortedStandings = StandingsEngine.sortStandings(rawStandings);
+    const officialIds = {7578, 15383, 7566, 18768, 7579, 20120, 243643, 7559};
+    final seen = <int>{};
+    final filteredRawStandings = rawStandings.where((s) => officialIds.contains(s.teamId) && seen.add(s.teamId)).toList();
 
-    // Se a tabela estiver vazia, inicializa os 8 clubes oficiais do Barezão 2027
-    if (sortedStandings.isEmpty) {
+    List<Standing> sortedStandings = StandingsEngine.sortStandings(filteredRawStandings);
+
+    // Se a tabela estiver incompleta ou vazia, inicializa/completa os 8 clubes oficiais do Barezão 2027
+    if (sortedStandings.length < 8) {
       final defaultClubs = [
         teamNacional,
         teamAmazonas,
@@ -234,24 +238,27 @@ class CompetitionNormalizer {
         teamItacoatiara,
         teamFast,
       ];
-      sortedStandings = List.generate(defaultClubs.length, (i) {
-        final t = defaultClubs[i];
-        return Standing(
-          rank: i + 1,
-          teamId: t.externalId,
-          teamName: t.name,
-          teamLogo: t.logo,
-          points: 0,
-          played: 0,
-          win: 0,
-          draw: 0,
-          lose: 0,
-          goalsFor: 0,
-          goalsAgainst: 0,
-          goalsDiff: 0,
-          group: 'Primeira Fase',
-        );
-      });
+      final existingIds = sortedStandings.map((s) => s.teamId).toSet();
+      for (final t in defaultClubs) {
+        if (!existingIds.contains(t.externalId)) {
+          sortedStandings.add(Standing(
+            rank: sortedStandings.length + 1,
+            teamId: t.externalId,
+            teamName: t.name,
+            teamLogo: t.logo,
+            points: 0,
+            played: 0,
+            win: 0,
+            draw: 0,
+            lose: 0,
+            goalsFor: 0,
+            goalsAgainst: 0,
+            goalsDiff: 0,
+            group: 'Primeira Fase',
+          ));
+        }
+      }
+      sortedStandings = StandingsEngine.sortStandings(sortedStandings);
     }
 
     final firstPhaseRounds = _extractRounds(firstPhaseFixtures, 7);
