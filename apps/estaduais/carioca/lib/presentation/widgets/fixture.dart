@@ -729,26 +729,35 @@ class _CardGroupFixtureItemState extends State<CardGroupFixtureItem> {
                     child: Column(
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
-                        Row(
-                          children: [
-                            Flexible(
-                              child: Text(
-                                comp.league.name.toUpperCase(),
-                                maxLines: 1,
-                                style: context.textTheme.bodySmall!.copyWith(
-                                  fontWeight: FontWeight.bold,
-                                  letterSpacing: 0.5,
-                                  color: Colors.white.withValues(alpha: 0.9),
-                                ),
-                              ),
-                            ),
-                          ],
-                        ),
-                        if (comp.league.country != null)
-                          Text(
-                            comp.league.country!,
-                            style: context.textTheme.labelSmall,
+                        Text(
+                          'Campeonato',
+                          style: context.textTheme.labelSmall?.copyWith(
+                            color: Colors.white70,
+                            fontSize: 11,
+                            fontWeight: FontWeight.w500,
                           ),
+                        ),
+                        Text(
+                          (comp.league.externalId == 851 ||
+                                  comp.league.id == '851' ||
+                                  comp.league.name.toUpperCase().contains('A2'))
+                              ? 'Carioca - A2'
+                              : 'Carioca',
+                          maxLines: 1,
+                          style: context.textTheme.bodySmall!.copyWith(
+                            fontWeight: FontWeight.bold,
+                            fontSize: 14,
+                            letterSpacing: 0.5,
+                            color: Colors.white,
+                          ),
+                        ),
+                        Text(
+                          'Brasil',
+                          style: context.textTheme.labelSmall?.copyWith(
+                            color: Colors.white60,
+                            fontSize: 10,
+                          ),
+                        ),
                       ],
                     ),
                   ),

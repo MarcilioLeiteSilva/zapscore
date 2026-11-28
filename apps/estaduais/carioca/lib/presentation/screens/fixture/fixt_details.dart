@@ -113,9 +113,13 @@ class _FixtureDetailsState extends State<FixtureDetails> {
               body: MediaQuery.removePadding(
                 context: context,
                 removeTop: true,
-                child: state is FixtureLoading
-                    ? const Center(child: CircularProgressIndicator())
-                    : [
+                child: Column(
+                  children: [
+                    const AdBannerWidget(),
+                    Expanded(
+                      child: state is FixtureLoading
+                          ? const Center(child: CircularProgressIndicator())
+                          : [
                         const InfoFixPage(),
                         const SummaryFixPage(),
                         TacticalCommentsFixPage(fixture: currentFixture),
@@ -128,6 +132,9 @@ class _FixtureDetailsState extends State<FixtureDetails> {
                         const TableFixPage(),
                         const H2hFixPage(),
                       ][indexTab],
+                    ),
+                  ],
+                ),
               ),
             ),
           );
