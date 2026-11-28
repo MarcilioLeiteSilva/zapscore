@@ -23,6 +23,8 @@ class _MatchLeaguePageState extends State<MatchLeaguePage> {
             return ListView(
               padding: const EdgeInsets.only(left: 10, right: 10, top: 10, bottom: 120),
               children: [
+                const AdBannerWidget(),
+                const Gap(10),
                 CompetitionBracketWidget(
                   ties: activePhase.ties,
                   phaseDescription: activePhase.qualificationRuleDescription,
@@ -49,6 +51,15 @@ class _MatchLeaguePageState extends State<MatchLeaguePage> {
             padding: const EdgeInsets.only(left: 10, right: 10, top: 10, bottom: 120),
             itemBuilder: (_, i) {
               final fix = phaseFixtures[i];
+              if (i == 0) {
+                return Column(
+                  children: [
+                    const AdBannerWidget(),
+                    const Gap(10),
+                    CardFixtureLeagueItem(fixture: fix),
+                  ],
+                );
+              }
               if (i > 0 && i % 4 == 0) {
                 return Column(
                   children: [

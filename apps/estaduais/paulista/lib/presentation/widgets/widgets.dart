@@ -35,6 +35,7 @@ import '../../logic/models/video.dart';
 import '../../logic/models/competition.dart';
 import '../../logic/models/competition_phase.dart';
 import '../../repository/api/api_client.dart';
+import 'ad_banner.dart';
 import 'native_ad.dart';
 import 'standings_table.dart';
 import 'competition_bracket.dart';
@@ -43,6 +44,7 @@ import 'house_native_match_card.dart';
 import 'house_popup_launch.dart';
 import '../../services/ad_service.dart';
 
+export 'ad_banner.dart';
 export 'house_header_sponsor.dart';
 export 'house_native_match_card.dart';
 export 'house_popup_launch.dart';
