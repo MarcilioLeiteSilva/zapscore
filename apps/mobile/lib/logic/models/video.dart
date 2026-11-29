@@ -8,6 +8,10 @@ class Video {
   final String? duration;
   final String? leagueLogo;
   final String? teamLogo;
+  final String? leagueName;
+  final String? leagueCountry;
+  final String? leagueType;
+  final int? leagueExternalId;
 
   Video({
     required this.id,
@@ -19,6 +23,10 @@ class Video {
     this.duration,
     this.leagueLogo,
     this.teamLogo,
+    this.leagueName,
+    this.leagueCountry,
+    this.leagueType,
+    this.leagueExternalId,
   });
 
   factory Video.fromJson(Map<String, dynamic> json) {
@@ -32,6 +40,12 @@ class Video {
       duration: json['duration'],
       leagueLogo: json['league']?['logo'],
       teamLogo: json['team']?['logo'],
+      leagueName: json['league']?['name'],
+      leagueCountry: json['league']?['country'],
+      leagueType: json['league']?['type'],
+      leagueExternalId: json['league']?['externalId'] is int
+          ? json['league']['externalId']
+          : int.tryParse(json['league']?['externalId']?.toString() ?? ''),
     );
   }
 }

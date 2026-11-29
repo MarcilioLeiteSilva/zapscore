@@ -1,4 +1,4 @@
-import { Globe, Flag, Trophy, Newspaper, Video, ShieldCheck, LayoutDashboard, Database } from 'lucide-react';
+import { Globe, Flag, Trophy, Newspaper, Video, ShieldCheck, LayoutDashboard, Database, Smartphone } from 'lucide-react';
 
 export interface LeagueConfig {
   id: number;
@@ -114,6 +114,19 @@ export const ECOSYSTEM_MODULES: EcosystemModule[] = [
       { id: 13, slug: 'libertadores', name: 'Copa Libertadores', country: 'América do Sul', flag: '🏆' },
       { id: 612, slug: 'copa-do-nordeste', name: 'Copa do Nordeste', country: 'Brasil (Nordeste)', flag: '☀️' },
       { id: 73, slug: 'copa-do-brasil', name: 'Copa do Brasil', country: 'Brasil', flag: '🇧🇷' },
+    ],
+  },
+  {
+    id: 'zapscore-futebol',
+    name: 'Zapscore Futebol',
+    shortName: 'Zapscore Futebol',
+    icon: Smartphone,
+    badge: 'Zapscore Mobile',
+    badgeColor: 'bg-emerald-500/10 text-emerald-400 border-emerald-500/20',
+    href: '/adminpanel/zapscore-futebol',
+    dbType: 'rest',
+    leagues: [
+      { id: 999, slug: 'zapscorefut', name: 'ZapscoreFut', country: 'App Mobile Central', flag: '⚡' },
     ],
   },
 ];

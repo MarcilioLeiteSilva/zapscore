@@ -16,6 +16,7 @@ class Standing {
   final String group;
   final String? form;
   final String? description;
+  final String? createdAt;
 
   Standing({
     required this.rank,
@@ -33,6 +34,7 @@ class Standing {
     required this.group,
     this.form,
     this.description,
+    this.createdAt,
   });
 
   factory Standing.fromJson(Map<String, dynamic> json) {
@@ -43,16 +45,17 @@ class Standing {
       teamName: teamData?['name'] ?? '',
       teamLogo: teamData?['logo'],
       points: toInt(json['points']),
-      played: toInt(json['all_played']),
-      win: toInt(json['all_win']),
-      draw: toInt(json['all_draw']),
-      lose: toInt(json['all_lose']),
-      goalsFor: toInt(json['all_goalsFor']),
-      goalsAgainst: toInt(json['all_goalsAgainst']),
+      played: toInt(json['played'] ?? json['all_played']),
+      win: toInt(json['win'] ?? json['all_win']),
+      draw: toInt(json['draw'] ?? json['all_draw']),
+      lose: toInt(json['lose'] ?? json['all_lose']),
+      goalsFor: toInt(json['goalsFor'] ?? json['all_goalsFor']),
+      goalsAgainst: toInt(json['goalsAgainst'] ?? json['all_goalsAgainst']),
       goalsDiff: toInt(json['goalsDiff']),
       group: json['group'] ?? '',
       form: json['form'],
       description: json['description'],
+      createdAt: json['createdAt']?.toString(),
     );
   }
 }

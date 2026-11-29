@@ -82,17 +82,22 @@ class _EditInfoScreenState extends State<EditInfoScreen> {
                   height: 120,
                   decoration: BoxDecoration(
                     shape: BoxShape.circle,
+                    color: Theme.of(context).primaryColor.withOpacity(0.1),
                     border: Border.all(color: Theme.of(context).primaryColor, width: 3),
                     image: _imageFile != null
                         ? DecorationImage(
                             image: FileImage(_imageFile!),
                             fit: BoxFit.cover,
                           )
-                        : const DecorationImage(
-                            image: NetworkImage(AppText.avatar),
-                            fit: BoxFit.cover,
-                          ),
+                        : null,
                   ),
+                  child: _imageFile == null
+                      ? Icon(
+                          Icons.person,
+                          size: 65,
+                          color: Theme.of(context).primaryColor,
+                        )
+                      : null,
                 ),
                 InkWell(
                   onTap: _pickImage,

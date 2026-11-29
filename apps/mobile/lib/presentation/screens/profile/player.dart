@@ -62,6 +62,8 @@ class _PlayerProfileScreenState extends State<PlayerProfileScreen> {
                       // Personal Info Card
                       _buildPersonalInfo(),
                       const Gap(20),
+                      const AdBannerWidget(),
+                      const Gap(20),
                       // Stats Card
                       if (player!.statistics.isNotEmpty) _buildStats(),
                       const Gap(20), // Extra space at the bottom
@@ -75,9 +77,9 @@ class _PlayerProfileScreenState extends State<PlayerProfileScreen> {
     return Container(
       padding: const EdgeInsets.all(20),
       decoration: BoxDecoration(
-        color: AppColor.card,
+        color: Theme.of(context).cardColor,
         borderRadius: BorderRadius.circular(20),
-        border: Border.all(color: AppColor.info, width: 1),
+        border: Border.all(color: Theme.of(context).dividerColor, width: 1),
       ),
       child: Column(
         children: [
@@ -102,13 +104,13 @@ class _PlayerProfileScreenState extends State<PlayerProfileScreen> {
             mainAxisAlignment: MainAxisAlignment.center,
             children: [
               if (player!.nationality != null) ...[
-                const Icon(Icons.flag, size: 16, color: Colors.white70),
+                Icon(Icons.flag, size: 16, color: Theme.of(context).brightness == Brightness.light ? Colors.black54 : Colors.white70),
                 const Gap(5),
                 Text(player!.nationality!, style: context.textTheme.labelSmall),
                 const Gap(15),
               ],
               if (player!.age != null) ...[
-                const Icon(Icons.calendar_today, size: 16, color: Colors.white70),
+                Icon(Icons.calendar_today, size: 16, color: Theme.of(context).brightness == Brightness.light ? Colors.black54 : Colors.white70),
                 const Gap(5),
                 Text("${player!.age} years", style: context.textTheme.labelSmall),
               ],
@@ -124,9 +126,9 @@ class _PlayerProfileScreenState extends State<PlayerProfileScreen> {
       width: double.infinity,
       padding: const EdgeInsets.all(20),
       decoration: BoxDecoration(
-        color: AppColor.card,
+        color: Theme.of(context).cardColor,
         borderRadius: BorderRadius.circular(20),
-        border: Border.all(color: AppColor.info, width: 1),
+        border: Border.all(color: Theme.of(context).dividerColor, width: 1),
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
@@ -149,7 +151,9 @@ class _PlayerProfileScreenState extends State<PlayerProfileScreen> {
       child: Row(
         mainAxisAlignment: MainAxisAlignment.spaceBetween,
         children: [
-          Text(label, style: context.textTheme.labelSmall!.copyWith(color: Colors.white70)),
+          Text(label, style: context.textTheme.labelSmall!.copyWith(
+            color: Theme.of(context).brightness == Brightness.light ? Colors.black54 : Colors.white70,
+          )),
           Text(value, style: context.textTheme.bodySmall!.copyWith(fontWeight: FontWeight.w500)),
         ],
       ),
@@ -169,9 +173,9 @@ class _PlayerProfileScreenState extends State<PlayerProfileScreen> {
       width: double.infinity,
       padding: const EdgeInsets.all(20),
       decoration: BoxDecoration(
-        color: AppColor.card,
+        color: Theme.of(context).cardColor,
         borderRadius: BorderRadius.circular(20),
-        border: Border.all(color: AppColor.info, width: 1),
+        border: Border.all(color: Theme.of(context).dividerColor, width: 1),
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,

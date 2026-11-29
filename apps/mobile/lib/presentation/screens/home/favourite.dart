@@ -27,7 +27,7 @@ class _FavoritePageState extends State<FavoritePage> {
                   onPressed: () => context.pushNamed(screenSearch),
                   icon: SvgPicture.asset(
                     Assets.searchLine,
-                    color: Colors.white,
+                    color: Theme.of(context).appBarTheme.iconTheme?.color ?? Theme.of(context).iconTheme.color,
                     height: 25,
                   ),
                 ),
@@ -35,7 +35,7 @@ class _FavoritePageState extends State<FavoritePage> {
                   onPressed: () {},
                   icon: SvgPicture.asset(
                     Assets.bell,
-                    color: Colors.white,
+                    color: Theme.of(context).appBarTheme.iconTheme?.color ?? Theme.of(context).iconTheme.color,
                     height: 24,
                   ),
                 ),
@@ -45,7 +45,7 @@ class _FavoritePageState extends State<FavoritePage> {
                 child: Container(
                   width: context.width,
                   height: 48,
-                  color: AppColor.background,
+                  color: Theme.of(context).scaffoldBackgroundColor,
                   child: Material(
                     color: Colors.transparent,
                     child: ListView.separated(
@@ -81,7 +81,8 @@ class _FavoritePageState extends State<FavoritePage> {
             if (state is FavoriteLoaded) {
               return Column(
                 children: [
-                  const Gap(10),
+                  const AdBannerWidget(),
+                  const Gap(5),
                   Expanded(
                     child: [
                       // Tab Matches
@@ -118,10 +119,10 @@ class _FavoritePageState extends State<FavoritePage> {
                                 final league = state.favoriteLeagues[i];
                                 return Ink(
                                   decoration: BoxDecoration(
-                                    color: AppColor.card,
+                                    color: Theme.of(context).cardColor,
                                     borderRadius: BorderRadius.circular(10),
                                     border: Border.all(
-                                        color: AppColor.info, width: 1),
+                                        color: Theme.of(context).dividerColor, width: 1),
                                   ),
                                   child: ListTile(
                                     leading: CachedNetworkImage(imageUrl: proxyImage(league.logo ?? ''),
@@ -156,10 +157,10 @@ class _FavoritePageState extends State<FavoritePage> {
                                 final team = state.favoriteTeams[i];
                                 return Ink(
                                   decoration: BoxDecoration(
-                                    color: AppColor.card,
+                                    color: Theme.of(context).cardColor,
                                     borderRadius: BorderRadius.circular(10),
                                     border: Border.all(
-                                        color: AppColor.info, width: 1),
+                                        color: Theme.of(context).dividerColor, width: 1),
                                   ),
                                   child: ListTile(
                                     leading: CachedNetworkImage(imageUrl: proxyImage(team.logo ?? ''),

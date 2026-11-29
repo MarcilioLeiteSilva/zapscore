@@ -87,8 +87,10 @@ class ApiClient {
     }
   }
 
-  Future<List<Fixture>> getRecentFixtures(int leagueId, {int limit = 1}) async {
-    final response = await http.get(Uri.parse('$baseUrl/fixtures?leagueId=$leagueId&limit=$limit'));
+  Future<List<Fixture>> getRecentFixtures(int leagueId, {int limit = 1, int? season}) async {
+    String url = '$baseUrl/fixtures?leagueId=$leagueId&limit=$limit';
+    if (season != null) url += '&season=$season';
+    final response = await http.get(Uri.parse(url));
     if (response.statusCode == 200) {
       final data = _decodeResponse(response);
       if (data is List) {
@@ -202,6 +204,19 @@ class ApiClient {
 
   Future<List<Fixture>> getFixturesByDate(int leagueId, String date) async {
     final response = await http.get(Uri.parse('$baseUrl/fixtures?leagueId=$leagueId&date=$date'));
+    if (response.statusCode == 200) {
+      final data = _decodeResponse(response);
+      if (data is List) {
+        return data.map((item) => Fixture.fromJson(item)).toList();
+      }
+      return [];
+    } else {
+      throw Exception('Failed to load fixtures for date $date');
+    }
+  }
+
+  Future<List<Fixture>> getAllFixturesByDate(String date, {int limit = 100}) async {
+    final response = await http.get(Uri.parse('$baseUrl/fixtures?date=$date&limit=$limit'));
     if (response.statusCode == 200) {
       final data = _decodeResponse(response);
       if (data is List) {

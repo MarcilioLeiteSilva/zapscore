@@ -10,6 +10,10 @@ class News {
   final String? externalUrl;
   final String? leagueLogo;
   final String? teamLogo;
+  final String? leagueName;
+  final String? leagueCountry;
+  final String? leagueType;
+  final int? leagueExternalId;
 
   News({
     required this.id,
@@ -23,6 +27,10 @@ class News {
     this.externalUrl,
     this.leagueLogo,
     this.teamLogo,
+    this.leagueName,
+    this.leagueCountry,
+    this.leagueType,
+    this.leagueExternalId,
   });
 
   factory News.fromJson(Map<String, dynamic> json) {
@@ -38,6 +46,12 @@ class News {
       externalUrl: json['externalUrl'],
       leagueLogo: json['league']?['logo'],
       teamLogo: json['team']?['logo'],
+      leagueName: json['league']?['name'],
+      leagueCountry: json['league']?['country'],
+      leagueType: json['league']?['type'],
+      leagueExternalId: json['league']?['externalId'] is int
+          ? json['league']['externalId']
+          : int.tryParse(json['league']?['externalId']?.toString() ?? ''),
     );
   }
 }

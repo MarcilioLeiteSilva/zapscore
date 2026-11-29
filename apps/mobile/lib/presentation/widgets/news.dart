@@ -39,9 +39,10 @@ class CardStoryItem extends StatelessWidget {
                     ),
                     child: Text(
                       'news_label'.tr(context).toUpperCase(),
-                      style: const TextStyle(
-                        color: Colors.white,
+                      style: TextStyle(
+                        color: Theme.of(context).colorScheme.onPrimary,
                         fontSize: 13,
+                        fontWeight: FontWeight.bold,
                       ),
                     ),
                   ),

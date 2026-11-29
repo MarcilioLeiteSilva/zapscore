@@ -50,7 +50,7 @@ class _TeamProfileScreenState extends State<TeamProfileScreen> {
                   },
                   icon: Icon(
                     isFav ? Icons.star : Icons.star_border,
-                    color: isFav ? Colors.amber : Colors.white,
+                    color: isFav ? Colors.amber : (Theme.of(context).appBarTheme.iconTheme?.color ?? Theme.of(context).iconTheme.color),
                   ),
                 );
               },
@@ -59,6 +59,7 @@ class _TeamProfileScreenState extends State<TeamProfileScreen> {
         ),
         body: Column(
           children: [
+            const AdBannerWidget(),
             Container(
               padding: const EdgeInsets.all(20),
               child: Column(

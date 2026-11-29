@@ -20,6 +20,10 @@ class _CardSlideLeagueHomeState extends State<CardSlideLeagueHome> {
     'Croatia', 'Serbia', 'Poland', 'Czech Republic', 'Europe',
   };
 
+  static const _excludedFromCopas = {
+    77, // Campeonato Alagoano (estadual com type 'Cup' na API-Football)
+  };
+
   List<League> get _filteredLeagues {
     if (_selectedCategory == 'Todas') return widget.leagues;
     if (_selectedCategory == 'Brasil') {
@@ -29,10 +33,12 @@ class _CardSlideLeagueHomeState extends State<CardSlideLeagueHome> {
       return widget.leagues.where((l) => _europeanCountries.contains(l.country)).toList();
     }
     if (_selectedCategory == 'Copas') {
-      return widget.leagues.where((l) =>
-        l.type?.toLowerCase() == 'cup' ||
-        (l.name.toLowerCase().contains('copa') || l.name.toLowerCase().contains('cup'))
-      ).toList();
+      return widget.leagues.where((l) {
+        if (_excludedFromCopas.contains(l.externalId)) return false;
+        return l.type?.toLowerCase() == 'cup' ||
+            l.name.toLowerCase().contains('copa') ||
+            l.name.toLowerCase().contains('cup');
+      }).toList();
     }
     return widget.leagues;
   }
@@ -60,7 +66,13 @@ class _CardSlideLeagueHomeState extends State<CardSlideLeagueHome> {
                 selectedColor: Theme.of(context).primaryColor,
                 backgroundColor: Theme.of(context).cardColor.withOpacity(0.4),
                 labelStyle: TextStyle(
-                  color: isSelected ? Colors.white : Colors.white70,
+                  color: isSelected
+                      ? (Theme.of(context).brightness == Brightness.light && Theme.of(context).primaryColor == AppColor.lightPrimary
+                          ? Colors.white
+                          : Colors.black)
+                      : (Theme.of(context).brightness == Brightness.light
+                          ? Colors.black87
+                          : Colors.white70),
                   fontWeight: isSelected ? FontWeight.bold : FontWeight.normal,
                   fontSize: 13,
                 ),
@@ -575,20 +587,28 @@ class CardFixtureItem extends StatelessWidget {
                 child: Column(
                   children: [
                     Text(
-                      '${fix.homeGoals ?? 0}',
+                      fix.statusShort == 'NS' || (fix.homeGoals == null && !isLive(fix.statusShort))
+                          ? '-'
+                          : '${fix.homeGoals ?? 0}',
                       style: context.textTheme.bodyLarge!.copyWith(
                         fontWeight: FontWeight.bold,
                         fontSize: 16,
-                        color: isLive(fix.statusShort) ? AppColor.primary : null,
+                        color: isLive(fix.statusShort)
+                            ? (Theme.of(context).brightness == Brightness.light ? const Color(0xFF2E7D32) : AppColor.primary)
+                            : null,
                       ),
                     ),
                     const Gap(8),
                     Text(
-                      '${fix.awayGoals ?? 0}',
+                      fix.statusShort == 'NS' || (fix.awayGoals == null && !isLive(fix.statusShort))
+                          ? '-'
+                          : '${fix.awayGoals ?? 0}',
                       style: context.textTheme.bodyLarge!.copyWith(
                         fontWeight: FontWeight.bold,
                         fontSize: 16,
-                        color: isLive(fix.statusShort) ? AppColor.primary : null,
+                        color: isLive(fix.statusShort)
+                            ? (Theme.of(context).brightness == Brightness.light ? const Color(0xFF2E7D32) : AppColor.primary)
+                            : null,
                       ),
                     ),
                   ],
@@ -620,7 +640,7 @@ class CardFixtureItem extends StatelessWidget {
                       likeBuilder: (bool isLiked) {
                         return SvgPicture.asset(
                           isLiked ? Assets.starSolid : Assets.star,
-                          color: isLiked ? Colors.amber : Colors.white,
+                          color: isLiked ? Colors.amber : (Theme.of(context).brightness == Brightness.light ? Colors.black38 : Colors.white),
                         );
                       },
                     );
@@ -735,7 +755,7 @@ class CardBasicInfo extends StatelessWidget {
             const Gap(15),
             CardInfoTileItem(
               icon: Assets.userLine,
-              label: fixture!.round!,
+              label: getTranslatedRound(fixture!.round),
             ),
           ],
         ],
@@ -854,7 +874,9 @@ class CardFixtureDetail extends StatelessWidget {
                 child: Column(
                   children: [
                     Text(
-                      '${fix.homeGoals ?? 0} : ${fix.awayGoals ?? 0}',
+                      fix.statusShort == 'NS' || ((fix.homeGoals == null || fix.awayGoals == null) && !isLive(fix.statusShort))
+                          ? '- : -'
+                          : '${fix.homeGoals ?? 0} : ${fix.awayGoals ?? 0}',
                       style: context.textTheme.headlineMedium!.copyWith(
                         fontWeight: FontWeight.w900,
                         fontSize: 45,
@@ -879,7 +901,7 @@ class CardFixtureDetail extends StatelessWidget {
                             fontSize: 16,
                             fontWeight:
                                 isLive(fix.statusShort) ? FontWeight.bold : null,
-                            color: Colors.white,
+                            color: Theme.of(context).textTheme.bodySmall?.color ?? (Theme.of(context).brightness == Brightness.light ? Colors.black87 : Colors.white),
                           ),
                         ),
                       ],
@@ -1001,7 +1023,7 @@ class CardFormInfoFixture extends StatelessWidget {
           ),
           const Gap(10),
           if (forms.isEmpty)
-             const Text('N/A', style: TextStyle(fontSize: 12, color: Colors.white54))
+            Text('N/A', style: TextStyle(fontSize: 12, color: Theme.of(context).brightness == Brightness.light ? Colors.black45 : Colors.white54))
           else
             for (var f in forms)
               Padding(
@@ -1011,10 +1033,10 @@ class CardFormInfoFixture extends StatelessWidget {
                   backgroundColor: _getFormColor(f),
                   child: Text(
                     f,
-                    style: const TextStyle(
+                    style: TextStyle(
                       fontSize: 10,
                       fontWeight: FontWeight.bold,
-                      color: Colors.white,
+                      color: f == 'D' ? Colors.black87 : Colors.white,
                     ),
                   ),
                 ),

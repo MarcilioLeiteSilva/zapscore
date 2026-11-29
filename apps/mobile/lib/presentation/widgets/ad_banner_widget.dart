@@ -3,13 +3,13 @@ part of 'widgets.dart';
 class AdBannerWidget extends StatefulWidget {
   final EdgeInsetsGeometry? margin;
   final EdgeInsetsGeometry? padding;
-  final AdSize adSize;
+  final AdSize? adSize;
 
   const AdBannerWidget({
     super.key,
     this.margin,
     this.padding,
-    this.adSize = AdSize.banner,
+    this.adSize,
   });
 
   @override
@@ -19,26 +19,48 @@ class AdBannerWidget extends StatefulWidget {
 class _AdBannerWidgetState extends State<AdBannerWidget> with AutomaticKeepAliveClientMixin {
   BannerAd? _bannerAd;
   bool _isLoaded = false;
+  bool _isLoading = false;
 
   @override
   bool get wantKeepAlive => true;
 
   @override
-  void initState() {
-    super.initState();
-    _loadBanner();
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    if (_bannerAd == null && !_isLoading) {
+      _loadBanner();
+    }
   }
 
-  void _loadBanner() {
+  Future<void> _loadBanner() async {
+    if (_isLoading || _bannerAd != null) return;
+    _isLoading = true;
+
+    AdSize targetSize = widget.adSize ?? AdSize.banner;
+    try {
+      if (widget.adSize == null) {
+        final width = MediaQuery.of(context).size.width.truncate();
+        if (width > 0) {
+          final adaptive = await AdSize.getCurrentOrientationAnchoredAdaptiveBannerAdSize(width);
+          if (adaptive != null) {
+            targetSize = adaptive;
+          }
+        }
+      }
+    } catch (_) {}
+
+    if (!mounted) return;
+
     _bannerAd = BannerAd(
       adUnitId: AdService.bannerAdUnitId,
-      size: widget.adSize,
+      size: targetSize,
       request: const AdRequest(),
       listener: BannerAdListener(
         onAdLoaded: (ad) {
           if (mounted) {
             setState(() {
               _isLoaded = true;
+              _isLoading = false;
             });
           }
         },
@@ -47,6 +69,7 @@ class _AdBannerWidgetState extends State<AdBannerWidget> with AutomaticKeepAlive
           if (mounted) {
             setState(() {
               _isLoaded = false;
+              _isLoading = false;
               _bannerAd = null;
             });
           }

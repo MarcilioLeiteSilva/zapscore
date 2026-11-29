@@ -143,6 +143,11 @@ class AppDrawer extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final isLight = Theme.of(context).brightness == Brightness.light;
+    final itemColor = isLight ? Colors.black87 : Colors.white;
+    final headerTextColor = isLight ? Colors.black87 : Colors.white;
+    final versionColor = isLight ? Colors.black38 : Colors.white38;
+
     return Drawer(
       backgroundColor: context.appColors.drawerBackground,
       child: Column(
@@ -160,7 +165,7 @@ class AppDrawer extends StatelessWidget {
                   Text(
                     AppText.appName,
                     style: context.textTheme.headlineSmall!.copyWith(
-                      color: Colors.white,
+                      color: headerTextColor,
                       fontWeight: FontWeight.bold,
                     ),
                   ),
@@ -170,74 +175,45 @@ class AppDrawer extends StatelessWidget {
           ),
           ListTile(
             leading:
-                const Icon(Icons.emoji_events_outlined, color: Colors.white),
-            title: Text('competitions'.tr(context),
-                style: const TextStyle(color: Colors.white)),
+                Icon(Icons.emoji_events_outlined, color: itemColor),
+            title: Text('Competições',
+                style: TextStyle(color: itemColor)),
             onTap: () {
+              context.read<SettingCubit>().updateHomeIndex(0);
               Navigator.pop(context);
             },
           ),
           ListTile(
-            leading: const Icon(Icons.newspaper_outlined, color: Colors.white),
-            title: Text('news'.tr(context), style: const TextStyle(color: Colors.white)),
+            leading: Icon(Icons.newspaper_outlined, color: itemColor),
+            title: Text('Notícias', style: TextStyle(color: itemColor)),
             onTap: () {
               context.read<SettingCubit>().updateHomeIndex(2);
               Navigator.pop(context);
             },
           ),
           ListTile(
-            leading: const Icon(Icons.auto_awesome, color: Colors.white),
-            title: const Text('Desempenho da IA', style: TextStyle(color: Colors.white)),
+            leading: Icon(Icons.play_circle_outline_rounded, color: itemColor),
+            title: Text('Vídeos', style: TextStyle(color: itemColor)),
             onTap: () {
+              context.read<SettingCubit>().updateHomeIndex(3);
               Navigator.pop(context);
-              context.push('/$screenAiPerformance');
             },
           ),
           ListTile(
-            leading: const Icon(Icons.settings_outlined, color: Colors.white),
-            title: Text('account'.tr(context),
-                style: const TextStyle(color: Colors.white)),
+            leading: Icon(Icons.settings_outlined, color: itemColor),
+            title: Text('Configurações',
+                style: TextStyle(color: itemColor)),
             onTap: () {
               context.read<SettingCubit>().updateHomeIndex(4);
               Navigator.pop(context);
             },
-          ),
-          Divider(color: context.appColors.info, indent: 15, endIndent: 15),
-          Padding(
-            padding: const EdgeInsets.only(left: 15, top: 10, bottom: 10),
-            child: Align(
-              alignment: Alignment.centerLeft,
-              child: Text(
-                'redes_sociais'.tr(context),
-                style: const TextStyle(color: Colors.white54, fontSize: 12),
-              ),
-            ),
-          ),
-          ListTile(
-            leading: FaIcon(FontAwesomeIcons.instagram,
-                color: Colors.white, size: 20),
-            title:
-                const Text('Instagram', style: TextStyle(color: Colors.white)),
-            onTap: () {},
-          ),
-          ListTile(
-            leading: FaIcon(FontAwesomeIcons.facebook,
-                color: Colors.white, size: 20),
-            title: const Text('Facebook', style: TextStyle(color: Colors.white)),
-            onTap: () {},
-          ),
-          ListTile(
-            leading: FaIcon(FontAwesomeIcons.twitter,
-                color: Colors.white, size: 20),
-            title: const Text('X', style: TextStyle(color: Colors.white)),
-            onTap: () {},
           ),
           const Spacer(),
           Padding(
             padding: const EdgeInsets.all(20),
             child: Text(
               '${'version'.tr(context)} 1.0.0',
-              style: const TextStyle(color: Colors.white38, fontSize: 10),
+              style: TextStyle(color: versionColor, fontSize: 10),
             ),
           ),
         ],
@@ -295,7 +271,8 @@ class _HomeAiPerformanceBannerState extends State<HomeAiPerformanceBanner> {
     }
 
     final theme = Theme.of(context);
-    final accentColor = theme.primaryColor;
+    final isLight = theme.brightness == Brightness.light;
+    final accentColor = isLight ? Colors.blueAccent : theme.primaryColor;
     final infoColor = context.appColors.info ?? Colors.blue;
 
     return Container(
@@ -348,7 +325,7 @@ class _HomeAiPerformanceBannerState extends State<HomeAiPerformanceBanner> {
                         'Desempenho da IA',
                         style: context.textTheme.bodySmall!.copyWith(
                           fontWeight: FontWeight.bold,
-                          color: Colors.white,
+                          color: isLight ? Colors.black87 : Colors.white,
                           fontSize: 13,
                         ),
                       ),
@@ -356,7 +333,7 @@ class _HomeAiPerformanceBannerState extends State<HomeAiPerformanceBanner> {
                       Text(
                         'IA com ${_accuracy!.toStringAsFixed(1)}% de acertos nos últimos 7 dias!',
                         style: context.textTheme.labelSmall!.copyWith(
-                          color: Colors.white70,
+                          color: isLight ? Colors.black54 : Colors.white70,
                           fontSize: 11,
                         ),
                       ),
@@ -364,9 +341,9 @@ class _HomeAiPerformanceBannerState extends State<HomeAiPerformanceBanner> {
                   ),
                 ),
                 const Gap(8),
-                const Icon(
+                Icon(
                   Icons.arrow_forward_ios,
-                  color: Colors.white30,
+                  color: isLight ? Colors.black38 : Colors.white30,
                   size: 12,
                 ),
               ],

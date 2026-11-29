@@ -153,7 +153,7 @@ class PagePopularSearch extends StatelessWidget {
                         trailing: BlocBuilder<FavoriteCubit, FavoriteState>(
                           builder: (context, favState) {
                             final isFav = context.read<FavoriteCubit>().isLeagueFavorite(item.externalId.toString());
-                            return Icon(isFav ? Icons.star : Icons.star_border, color: isFav ? Colors.amber : Colors.white, size: 18);
+                            return Icon(isFav ? Icons.star : Icons.star_border, color: isFav ? Colors.amber : (Theme.of(context).brightness == Brightness.light ? Colors.black38 : Colors.white), size: 18);
                           },
                         ),
                       );
@@ -249,7 +249,7 @@ class PageSearchCompetition extends StatelessWidget {
                           likeBuilder: (bool isLiked) {
                             return Icon(
                               isLiked ? Icons.star : Icons.star_border,
-                              color: isLiked ? Colors.amber : Colors.white,
+                              color: isLiked ? Colors.amber : (Theme.of(context).brightness == Brightness.light ? Colors.black38 : Colors.white),
                               size: 16,
                             );
                           },

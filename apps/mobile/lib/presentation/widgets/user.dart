@@ -22,7 +22,12 @@ class CardLogin extends StatelessWidget {
         child: Center(
           child: Text(
             label,
-            style: context.textTheme.bodySmall,
+            style: context.textTheme.bodySmall?.copyWith(
+              color: color != null
+                  ? Colors.white
+                  : Theme.of(context).colorScheme.onPrimary,
+              fontWeight: FontWeight.bold,
+            ),
           ),
         ),
       ),
@@ -180,7 +185,7 @@ class CardFollowItem extends StatelessWidget {
                     likeBuilder: (bool isLiked) {
                       return Icon(
                         isLiked ? Icons.star : Icons.star_border,
-                        color: isLiked ? Colors.amber : Colors.white,
+                        color: isLiked ? Colors.amber : (Theme.of(context).brightness == Brightness.light ? Colors.black38 : Colors.white),
                       );
                     },
                   );

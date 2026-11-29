@@ -38,7 +38,7 @@
             android:value="2" />
         <meta-data
             android:name="com.google.android.gms.ads.APPLICATION_ID"
-            android:value="ca-app-pub-6887857057070736~7427573269"/>
+            android:value="ca-app-pub-8055462310766366~6458292554"/>
     </application>
     <!-- Required to query activities that can process text and urls, see:
          https://developer.android.com/training/package-visibility -->

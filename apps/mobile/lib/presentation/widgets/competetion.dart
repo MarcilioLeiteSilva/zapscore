@@ -258,6 +258,50 @@ class CardTopScores extends StatelessWidget {
 class TableLeaguePage extends StatelessWidget {
   const TableLeaguePage({super.key});
 
+  Map<String, List<Standing>> _getGroupedStandings(List<Standing> standings) {
+    if (standings.isEmpty) return {};
+
+    // 1. Explicit group if provided by API
+    final hasExplicitGroup = standings.any((s) => s.group.trim().isNotEmpty);
+    if (hasExplicitGroup) {
+      final Map<String, List<Standing>> map = {};
+      for (final s in standings) {
+        final g = s.group.trim().isEmpty ? 'Geral' : s.group;
+        map.putIfAbsent(g, () => []).add(s);
+      }
+      map.forEach((_, list) => list.sort((a, b) => a.rank.compareTo(b.rank)));
+      return map;
+    }
+
+    // 2. Multi-group tournament (e.g. Libertadores, Copa do Nordeste)
+    final rank1Count = standings.where((s) => s.rank == 1).length;
+    if (rank1Count > 1) {
+      // Order by createdAt to respect sequential group insertion
+      final sorted = List<Standing>.from(standings);
+      sorted.sort((a, b) => (a.createdAt ?? '').compareTo(b.createdAt ?? ''));
+
+      final teamsPerGroup = (sorted.length / rank1Count).ceil();
+      final Map<String, List<Standing>> map = {};
+
+      for (int i = 0; i < rank1Count; i++) {
+        final start = i * teamsPerGroup;
+        final end = (start + teamsPerGroup > sorted.length) ? sorted.length : start + teamsPerGroup;
+        if (start < sorted.length) {
+          final chunk = sorted.sublist(start, end);
+          chunk.sort((a, b) => a.rank.compareTo(b.rank));
+          final groupName = 'Grupo ${String.fromCharCode(65 + i)}';
+          map[groupName] = chunk;
+        }
+      }
+      return map;
+    }
+
+    // 3. Single league table (pontos corridos)
+    final singleList = List<Standing>.from(standings);
+    singleList.sort((a, b) => a.rank.compareTo(b.rank));
+    return {'': singleList};
+  }
+
   @override
   Widget build(BuildContext context) {
     return BlocBuilder<LeagueCubit, LeagueState>(
@@ -266,77 +310,62 @@ class TableLeaguePage extends StatelessWidget {
           return const Center(child: CircularProgressIndicator());
         }
         if (state is LeagueLoaded) {
+          if (state.standings.isEmpty) {
+            return Center(
+              child: Padding(
+                padding: const EdgeInsets.all(20),
+                child: Text(
+                  'Esta competição não possui tabela de classificação por pontos.\nConsulte as Rodadas.',
+                  textAlign: TextAlign.center,
+                  style: context.textTheme.bodyMedium?.copyWith(
+                    color: Theme.of(context).brightness == Brightness.light ? Colors.black54 : Colors.white70,
+                  ),
+                ),
+              ),
+            );
+          }
+
+          final grouped = _getGroupedStandings(state.standings);
+
           return ListView(
             padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 15),
             children: [
-              Container(
-                width: context.width,
-                padding: const EdgeInsets.symmetric(
-                  horizontal: 15,
-                  vertical: 15,
-                ),
-                decoration: BoxDecoration(
-                  borderRadius: BorderRadius.circular(15),
-                  color: Theme.of(context).cardColor.withOpacity(0.8),
-                ),
-                child: Table(
-                  columnWidths: const {
-                    0: FlexColumnWidth(1),
-                    1: FlexColumnWidth(4),
-                    2: FlexColumnWidth(1.2),
-                    3: FlexColumnWidth(1),
-                    4: FlexColumnWidth(1),
-                    5: FlexColumnWidth(1),
-                    6: FlexColumnWidth(1),
-                    7: FlexColumnWidth(1.2),
-                  },
-                  children: [
-                    TableRow(
-                      decoration: BoxDecoration(
-                        border: Border(
-                          bottom: BorderSide(
-                            color: context.appColors.info ?? Colors.transparent,
-                            width: 1,
-                          ),
-                        ),
+              const AdBannerWidget(),
+              for (final entry in grouped.entries) ...[
+                if (entry.key.isNotEmpty)
+                  Padding(
+                    padding: const EdgeInsets.only(left: 4, bottom: 8, top: 12),
+                    child: Text(
+                      entry.key,
+                      style: context.textTheme.titleMedium?.copyWith(
+                        fontWeight: FontWeight.bold,
+                        color: Theme.of(context).primaryColor,
                       ),
-                      children: [
-                        TableTileItem(
-                          '#',
-                          padding: EdgeInsets.only(bottom: 15),
-                          isCrossCenter: true,
-                        ),
-                        TableTileItem(
-                          'TIME',
-                          padding: EdgeInsets.only(bottom: 15),
-                        ),
-                        TableTileItem(
-                          'P',
-                          padding: EdgeInsets.only(bottom: 15),
-                        ),
-                        TableTileItem(
-                          'J',
-                          padding: EdgeInsets.only(bottom: 15),
-                        ),
-                        TableTileItem(
-                          'V',
-                          padding: EdgeInsets.only(bottom: 15),
-                        ),
-                        TableTileItem(
-                          'E',
-                          padding: EdgeInsets.only(bottom: 15),
-                        ),
-                        TableTileItem(
-                          'D',
-                          padding: EdgeInsets.only(bottom: 15),
-                        ),
-                        TableTileItem(
-                          'SG',
-                          padding: EdgeInsets.only(bottom: 15),
-                        ),
-                      ],
                     ),
-                    for (final standing in state.standings)
+                  ),
+                Container(
+                  width: context.width,
+                  margin: const EdgeInsets.only(bottom: 15),
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: 15,
+                    vertical: 15,
+                  ),
+                  decoration: BoxDecoration(
+                    borderRadius: BorderRadius.circular(15),
+                    color: Theme.of(context).cardColor.withOpacity(0.8),
+                  ),
+                  child: Table(
+                    columnWidths: const {
+                      0: FlexColumnWidth(1),
+                      1: FlexColumnWidth(4),
+                      2: FlexColumnWidth(1.2),
+                      3: FlexColumnWidth(1),
+                      4: FlexColumnWidth(1),
+                      5: FlexColumnWidth(1),
+                      6: FlexColumnWidth(1),
+                      7: FlexColumnWidth(1.2),
+                    },
+                    children: [
                       TableRow(
                         decoration: BoxDecoration(
                           border: Border(
@@ -346,47 +375,95 @@ class TableLeaguePage extends StatelessWidget {
                             ),
                           ),
                         ),
-                        children: [
+                        children: const [
                           TableTileItem(
-                            '${standing.rank}',
-                            isTop: [1, 2, 3, 4].contains(standing.rank),
+                            '#',
+                            padding: EdgeInsets.only(bottom: 15),
                             isCrossCenter: true,
                           ),
-                          Padding(
-                            padding: const EdgeInsets.symmetric(vertical: 13),
-                            child: Row(
-                              children: [
-                                SizedBox(
-                                  width: 25,
-                                  height: 25,
-                                  child: standing.teamLogo != null
-                                      ? CachedNetworkImage(imageUrl: proxyImage(standing.teamLogo!),
-                                          fit: BoxFit.contain)
-                                      : const CardNoImage(radius: 5),
-                                ),
-                                const Gap(8),
-                                Expanded(
-                                  child: Text(
-                                    standing.teamName,
-                                    maxLines: 1,
-                                    overflow: TextOverflow.ellipsis,
-                                    style: const TextStyle(fontSize: 13),
-                                  ),
-                                ),
-                              ],
-                            ),
+                          TableTileItem(
+                            'TIME',
+                            padding: EdgeInsets.only(bottom: 15),
                           ),
-                          TableTileItem('${standing.points}'),
-                          TableTileItem('${standing.played}'),
-                          TableTileItem('${standing.win}'),
-                          TableTileItem('${standing.draw}'),
-                          TableTileItem('${standing.lose}'),
-                          TableTileItem('${standing.goalsDiff}'),
+                          TableTileItem(
+                            'P',
+                            padding: EdgeInsets.only(bottom: 15),
+                          ),
+                          TableTileItem(
+                            'J',
+                            padding: EdgeInsets.only(bottom: 15),
+                          ),
+                          TableTileItem(
+                            'V',
+                            padding: EdgeInsets.only(bottom: 15),
+                          ),
+                          TableTileItem(
+                            'E',
+                            padding: EdgeInsets.only(bottom: 15),
+                          ),
+                          TableTileItem(
+                            'D',
+                            padding: EdgeInsets.only(bottom: 15),
+                          ),
+                          TableTileItem(
+                            'SG',
+                            padding: EdgeInsets.only(bottom: 15),
+                          ),
                         ],
                       ),
-                  ],
+                      for (final standing in entry.value)
+                        TableRow(
+                          decoration: BoxDecoration(
+                            border: Border(
+                              bottom: BorderSide(
+                                color: context.appColors.info ?? Colors.transparent,
+                                width: 1,
+                              ),
+                            ),
+                          ),
+                          children: [
+                            TableTileItem(
+                              '${standing.rank}',
+                              isTop: [1, 2].contains(standing.rank),
+                              isCrossCenter: true,
+                            ),
+                            Padding(
+                              padding: const EdgeInsets.symmetric(vertical: 13),
+                              child: Row(
+                                children: [
+                                  SizedBox(
+                                    width: 25,
+                                    height: 25,
+                                    child: standing.teamLogo != null
+                                        ? CachedNetworkImage(
+                                            imageUrl: proxyImage(standing.teamLogo!),
+                                            fit: BoxFit.contain)
+                                        : const CardNoImage(radius: 5),
+                                  ),
+                                  const Gap(8),
+                                  Expanded(
+                                    child: Text(
+                                      standing.teamName,
+                                      maxLines: 1,
+                                      overflow: TextOverflow.ellipsis,
+                                      style: const TextStyle(fontSize: 13),
+                                    ),
+                                  ),
+                                ],
+                              ),
+                            ),
+                            TableTileItem('${standing.points}'),
+                            TableTileItem('${standing.played}'),
+                            TableTileItem('${standing.win}'),
+                            TableTileItem('${standing.draw}'),
+                            TableTileItem('${standing.lose}'),
+                            TableTileItem('${standing.goalsDiff}'),
+                          ],
+                        ),
+                    ],
+                  ),
                 ),
-              ),
+              ],
             ],
           );
         }
@@ -427,9 +504,9 @@ class TableTileItem extends StatelessWidget {
             Container(
               width: 28,
               height: 5,
-              decoration: const BoxDecoration(
-                  color: AppColor.primary,
-                  borderRadius: BorderRadius.only(
+              decoration: BoxDecoration(
+                  color: Theme.of(context).primaryColor,
+                  borderRadius: const BorderRadius.only(
                     topLeft: Radius.circular(4),
                     topRight: Radius.circular(4),
                   )),
@@ -491,6 +568,7 @@ class RoundLeaguePage extends StatelessWidget {
 
           return Column(
             children: [
+              const AdBannerWidget(),
               Container(
                 padding: const EdgeInsets.all(15),
                 decoration: const BoxDecoration(),
@@ -503,7 +581,7 @@ class RoundLeaguePage extends StatelessWidget {
                     ),
                     Expanded(
                       child: Text(
-                        state.selectedRound,
+                        getTranslatedRound(state.selectedRound),
                         textAlign: TextAlign.center,
                         style: context.textTheme.bodySmall!.copyWith(
                           fontWeight: FontWeight.bold,
@@ -559,15 +637,15 @@ class CardFixtureLeagueItem extends StatelessWidget {
               mainAxisAlignment: MainAxisAlignment.spaceBetween,
               children: [
                 Text(
-                  fixture.round ?? '',
+                  getTranslatedRound(fixture.round),
                   style: context.textTheme.labelSmall!.copyWith(
-                    color: Colors.white54,
+                    color: Theme.of(context).brightness == Brightness.light ? Colors.black54 : Colors.white54,
                   ),
                 ),
                 Text(
                   dateStr,
                   style: context.textTheme.labelSmall!.copyWith(
-                    color: Colors.white54,
+                    color: Theme.of(context).brightness == Brightness.light ? Colors.black54 : Colors.white54,
                   ),
                 ),
               ],

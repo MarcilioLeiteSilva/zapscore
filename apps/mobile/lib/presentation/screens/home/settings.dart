@@ -27,6 +27,7 @@ class SettingsPage extends StatelessWidget {
                 height: 70,
                 decoration: BoxDecoration(
                   shape: BoxShape.circle,
+                  color: Theme.of(context).primaryColor.withOpacity(0.1),
                   border:
                       Border.all(color: Theme.of(context).primaryColor, width: 2),
                   image: state.userPhoto != null
@@ -34,11 +35,15 @@ class SettingsPage extends StatelessWidget {
                           image: FileImage(File(state.userPhoto!)),
                           fit: BoxFit.cover,
                         )
-                      : const DecorationImage(
-                          image: NetworkImage(AppText.avatar),
-                          fit: BoxFit.cover,
-                        ),
+                      : null,
                 ),
+                child: state.userPhoto == null
+                    ? Icon(
+                        Icons.person,
+                        size: 40,
+                        color: Theme.of(context).primaryColor,
+                      )
+                    : null,
               ),
               const Gap(15),
               Expanded(
@@ -52,7 +57,7 @@ class SettingsPage extends StatelessWidget {
                       ),
                     ),
                     Text(
-                      state.userNickname ?? 'user@zapscore.com',
+                      state.userNickname ?? 'Conta Local',
                       style: context.textTheme.bodySmall!.copyWith(
                         color:
                             context.textTheme.bodySmall!.color?.withOpacity(0.6),
@@ -135,6 +140,14 @@ class SettingsPage extends StatelessWidget {
             color: Colors.deepPurpleAccent.withOpacity(.1),
             onTap: () {
               context.pushNamed(screenAbout);
+            },
+          ),
+          CardSettingItem(
+            label: 'Segurança e Dados',
+            icon: Assets.securite,
+            color: Colors.green.withOpacity(.1),
+            onTap: () {
+              context.pushNamed(screenSecurity);
             },
           ),
           CardSettingItem(

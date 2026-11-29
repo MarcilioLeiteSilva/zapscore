@@ -1,4 +1,5 @@
 import 'package:flutter_bloc/flutter_bloc.dart';
+import '../../../helpers/helpers.dart';
 import '../../../repository/api/api_client.dart';
 import '../../models/fixture.dart';
 
@@ -12,21 +13,78 @@ class LeagueCubit extends Cubit<LeagueState> {
 
   LeagueCubit(this.apiClient) : super(LeagueInitial());
 
-  Future<void> fetchLeagueData(int leagueId) async {
+  Future<void> fetchLeagueData(int leagueId, {int? season, bool forceSeason = false}) async {
     emit(LeagueLoading());
     try {
-      final results = await Future.wait([
-        apiClient.getRecentFixtures(leagueId, limit: 100),
-        apiClient.getStandings(leagueId),
-        apiClient.getScorers(leagueId),
-      ]);
+      int targetSeason = season ?? 2027;
+      List<Fixture> fixtures = [];
 
-      final fixtures = results[0] as List<Fixture>;
-      
-      // Extract unique rounds and sort them if possible
+      if (forceSeason && season != null) {
+        // Explicitly forced season
+        try {
+          fixtures = await apiClient.getRecentFixtures(leagueId, limit: 400, season: targetSeason);
+        } catch (e) {
+          print('Error loading forced league fixtures: $e');
+        }
+      } else {
+        // Auto-detect latest available season: check 2027 first
+        targetSeason = 2027;
+        try {
+          fixtures = await apiClient.getRecentFixtures(leagueId, limit: 400, season: targetSeason);
+        } catch (e) {
+          print('Error checking 2027 fixtures: $e');
+        }
+
+        // If no fixtures found for 2027, fallback to 2026 or the preferred season
+        if (fixtures.isEmpty) {
+          targetSeason = (season != null && season != 2027 && season > 2000) ? season : 2026;
+          try {
+            fixtures = await apiClient.getRecentFixtures(leagueId, limit: 400, season: targetSeason);
+          } catch (e) {
+            print('Error loading fallback fixtures ($targetSeason): $e');
+          }
+        }
+
+        // If still empty and targetSeason was 2026, attempt 2025 as fallback
+        if (fixtures.isEmpty && targetSeason != 2025) {
+          try {
+            final fix2025 = await apiClient.getRecentFixtures(leagueId, limit: 400, season: 2025);
+            if (fix2025.isNotEmpty) {
+              fixtures = fix2025;
+              targetSeason = 2025;
+            }
+          } catch (_) {}
+        }
+      }
+
+      // Fetch standings and scorers in parallel for the resolved targetSeason
+      List<Standing> standings = [];
+      List<Scorer> scorers = [];
+      try {
+        final results = await Future.wait<dynamic>([
+          apiClient.getStandings(leagueId, season: targetSeason).catchError((e) {
+            print('Error loading league standings: $e');
+            return <Standing>[];
+          }),
+          apiClient.getScorers(leagueId, season: targetSeason).catchError((e) {
+            print('Error loading league scorers: $e');
+            return <Scorer>[];
+          }),
+        ]);
+        standings = results[0] as List<Standing>;
+        scorers = results[1] as List<Scorer>;
+      } catch (e) {
+        print('Error fetching standings/scorers: $e');
+      }
+
+      if (fixtures.isEmpty && standings.isEmpty && scorers.isEmpty) {
+        emit(LeagueError('Não foi possível carregar os dados desta competição.'));
+        return;
+      }
+
+      // Extract unique rounds and sort them using intelligent numeric & phase ordering
       final rounds = fixtures.map((f) => f.round ?? 'N/A').toSet().toList();
-      // Simple sort (might need better logic for Regular Season - 10 vs 2)
-      rounds.sort();
+      rounds.sort(compareRounds);
 
       // Find "current" round: first round that has a match today or in the future
       final now = DateTime.now();
@@ -38,10 +96,11 @@ class LeagueCubit extends Cubit<LeagueState> {
 
       emit(LeagueLoaded(
         fixtures: fixtures,
-        standings: results[1] as List<Standing>,
-        scorers: results[2] as List<Scorer>,
+        standings: standings,
+        scorers: scorers,
         rounds: rounds,
         selectedRound: currentRound,
+        season: targetSeason,
       ));
     } catch (e) {
       emit(LeagueError(e.toString()));

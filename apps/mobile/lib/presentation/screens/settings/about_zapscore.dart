@@ -67,10 +67,10 @@ class AboutScreen extends StatelessWidget {
         padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 20),
         children: [
           Center(
-            child: SvgPicture.asset(
-              Assets.iconSvg,
-              width: 100,
-              height: 100,
+            child: Image.asset(
+              Assets.transparentIcon,
+              width: 90,
+              height: 90,
             ),
           ),
           const Gap(12),

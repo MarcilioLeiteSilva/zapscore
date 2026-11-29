@@ -33,10 +33,14 @@ class ProfileScreen extends StatelessWidget {
                       child: Stack(
                         alignment: Alignment.bottomRight,
                         children: [
-                          const CircleAvatar(
+                          CircleAvatar(
                             radius: 60,
-                            backgroundColor: Colors.white,
-                            backgroundImage: NetworkImage(AppText.avatar),
+                            backgroundColor: Theme.of(context).primaryColor.withOpacity(0.1),
+                            child: Icon(
+                              Icons.person,
+                              size: 65,
+                              color: Theme.of(context).primaryColor,
+                            ),
                           ),
                           InkWell(
                             onTap: () {},

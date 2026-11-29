@@ -35,7 +35,7 @@ class FixturePage extends StatelessWidget {
                       onPressed: () => context.pushNamed(screenSearch),
                       icon: SvgPicture.asset(
                         Assets.searchLine,
-                        color: Colors.white,
+                        color: Theme.of(context).appBarTheme.iconTheme?.color ?? Theme.of(context).iconTheme.color,
                         height: 25,
                       ),
                     ),
@@ -43,7 +43,7 @@ class FixturePage extends StatelessWidget {
                       onPressed: () {},
                       icon: SvgPicture.asset(
                         Assets.bell,
-                        color: Colors.white,
+                        color: Theme.of(context).appBarTheme.iconTheme?.color ?? Theme.of(context).iconTheme.color,
                         height: 24,
                       ),
                     ),

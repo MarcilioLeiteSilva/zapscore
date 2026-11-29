@@ -13,7 +13,7 @@ class AdService {
           : 'ca-app-pub-3940256099942544/6300978111';
     }
     // ID de Produção
-    return 'ca-app-pub-6887857057070736/4013175503';
+    return 'ca-app-pub-8055462310766366/5840566640';
   }
 
   static String get interstitialAdUnitId {
@@ -24,7 +24,7 @@ class AdService {
           : 'ca-app-pub-3940256099942544/1033173712';
     }
     // ID de Produção
-    return 'ca-app-pub-6887857057070736/1942583346';
+    return 'ca-app-pub-8055462310766366/3214403304';
   }
 
   static String get rewardedAdUnitId {
@@ -35,7 +35,7 @@ class AdService {
           : 'ca-app-pub-3940256099942544/5224354917';
     }
     // ID de Produção
-    return 'ca-app-pub-6887857057070736/1666213763';
+    return 'ca-app-pub-8055462310766366/1901321630';
   }
 
   // 🔹 Variáveis para Pré-carregamento e Controle Inteligente de Frequência
@@ -50,6 +50,15 @@ class AdService {
   /// Inicializa com o fluxo oficial de Consentimento do Google UMP (LGPD / GDPR)
   static Future<void> init() async {
     try {
+      // Inicialização imediata do MobileAds para prevenir race conditions
+      await MobileAds.instance.initialize();
+      if (kDebugMode) {
+        await MobileAds.instance.updateRequestConfiguration(
+          RequestConfiguration(testDeviceIds: ['009A55C88C73C446B985FB6F333F961B']),
+        );
+      }
+      preloadInterstitial();
+
       final params = ConsentRequestParameters();
       ConsentInformation.instance.requestConsentInfoUpdate(
         params,
@@ -58,38 +67,14 @@ class AdService {
             if (formError != null) {
               debugPrint('⚠️ [AdService] Consent Form Error: ${formError.message}');
             }
-            final canRequestAds = await ConsentInformation.instance.canRequestAds();
-            if (canRequestAds) {
-              await MobileAds.instance.initialize();
-              if (kDebugMode) {
-                await MobileAds.instance.updateRequestConfiguration(
-                  RequestConfiguration(testDeviceIds: ['009A55C88C73C446B985FB6F333F961B']),
-                );
-              }
-              preloadInterstitial();
-            }
           });
         },
         (FormError error) async {
           debugPrint('⚠️ [AdService] Consent Info Update Error: ${error.message}');
-          await MobileAds.instance.initialize();
-          if (kDebugMode) {
-            await MobileAds.instance.updateRequestConfiguration(
-              RequestConfiguration(testDeviceIds: ['009A55C88C73C446B985FB6F333F961B']),
-            );
-          }
-          preloadInterstitial();
         },
       );
     } catch (e) {
       debugPrint('⚠️ [AdService] Erro ao inicializar UMP Consent: $e');
-      await MobileAds.instance.initialize();
-      if (kDebugMode) {
-        await MobileAds.instance.updateRequestConfiguration(
-          RequestConfiguration(testDeviceIds: ['009A55C88C73C446B985FB6F333F961B']),
-        );
-      }
-      preloadInterstitial();
     }
   }
 

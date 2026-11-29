@@ -27,9 +27,11 @@ class SecurityScreen extends StatelessWidget {
                   children: [
                     Icon(Icons.lock_outline_rounded, color: Theme.of(context).primaryColor, size: 26),
                     const Gap(10),
-                    Text(
-                      'Privacidade por Design',
-                      style: context.textTheme.titleMedium?.copyWith(fontWeight: FontWeight.bold),
+                    Expanded(
+                      child: Text(
+                        'Privacidade por Design',
+                        style: context.textTheme.titleMedium?.copyWith(fontWeight: FontWeight.bold),
+                      ),
                     ),
                   ],
                 ),
@@ -84,9 +86,11 @@ class SecurityScreen extends StatelessWidget {
                   children: [
                     Icon(Icons.delete_sweep_rounded, color: Colors.redAccent, size: 22),
                     Gap(8),
-                    Text(
-                      'Gerenciamento de Dados Locais',
-                      style: TextStyle(fontWeight: FontWeight.bold, color: Colors.redAccent),
+                    Expanded(
+                      child: Text(
+                        'Gerenciamento de Dados Locais',
+                        style: TextStyle(fontWeight: FontWeight.bold, color: Colors.redAccent),
+                      ),
                     ),
                   ],
                 ),

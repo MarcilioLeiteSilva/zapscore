@@ -56,7 +56,7 @@ class _FixtureDetailsState extends State<FixtureDetails> {
                             },
                             icon: Icon(
                               isFav ? Icons.star : Icons.star_border,
-                              color: isFav ? Colors.amber : Colors.white,
+                              color: isFav ? Colors.amber : (Theme.of(context).appBarTheme.iconTheme?.color ?? Theme.of(context).iconTheme.color),
                             ),
                           );
                         },
@@ -75,7 +75,7 @@ class _FixtureDetailsState extends State<FixtureDetails> {
                       child: Container(
                         width: context.width,
                         height: 45,
-                        color: AppColor.background,
+                        color: Theme.of(context).scaffoldBackgroundColor,
                         child: Material(
                           color: Colors.transparent,
                           child: ListView.separated(
@@ -102,20 +102,31 @@ class _FixtureDetailsState extends State<FixtureDetails> {
                   ),
                 ];
               },
-              body: state is FixtureLoading
-                  ? const Center(child: CircularProgressIndicator())
-                  : [
-                      const InfoFixPage(),
-                      const SummaryFixPage(),
-                      AiAnalysisFixPage(fixture: currentFixture),
-                      ReportFixPage(
-                        leagueId: currentFixture.leagueId,
-                      ),
-                      const StatsFixPage(),
-                      const LineupsFixPage(),
-                      const TableFixPage(),
-                      const H2hFixPage(),
-                    ][indexTab],
+              body: MediaQuery.removePadding(
+                context: context,
+                removeTop: true,
+                child: Column(
+                  children: [
+                    const AdBannerWidget(),
+                    Expanded(
+                      child: state is FixtureLoading
+                          ? const Center(child: CircularProgressIndicator())
+                          : [
+                              const InfoFixPage(),
+                              const SummaryFixPage(),
+                              AiAnalysisFixPage(fixture: currentFixture),
+                              ReportFixPage(
+                                leagueId: currentFixture.leagueId,
+                              ),
+                              const StatsFixPage(),
+                              const LineupsFixPage(),
+                              const TableFixPage(),
+                              const H2hFixPage(),
+                            ][indexTab],
+                    ),
+                  ],
+                ),
+              ),
             ),
           );
         },

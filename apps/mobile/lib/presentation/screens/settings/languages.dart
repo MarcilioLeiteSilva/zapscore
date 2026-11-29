@@ -29,7 +29,7 @@ class LanguagesScreen extends StatelessWidget {
                 fontWeight: isSelected ? FontWeight.bold : FontWeight.normal,
               ),
             ),
-            trailing: isSelected ? const Icon(Icons.check, color: AppColor.primary) : null,
+            trailing: isSelected ? const Icon(Icons.check_circle, color: Colors.green) : null,
             onTap: () {
               context.read<SettingCubit>().updateLanguage(lang['code']!);
               // Refresh or show feedback if needed

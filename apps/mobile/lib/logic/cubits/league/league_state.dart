@@ -12,6 +12,7 @@ class LeagueLoaded extends LeagueState {
   final List<Scorer> scorers;
   final List<String> rounds;
   final String selectedRound;
+  final int? season;
 
   LeagueLoaded({
     required this.fixtures,
@@ -19,6 +20,7 @@ class LeagueLoaded extends LeagueState {
     required this.scorers,
     required this.rounds,
     required this.selectedRound,
+    this.season,
   });
 
   LeagueLoaded copyWith({
@@ -27,6 +29,7 @@ class LeagueLoaded extends LeagueState {
     List<Scorer>? scorers,
     List<String>? rounds,
     String? selectedRound,
+    int? season,
   }) {
     return LeagueLoaded(
       fixtures: fixtures ?? this.fixtures,
@@ -34,6 +37,7 @@ class LeagueLoaded extends LeagueState {
       scorers: scorers ?? this.scorers,
       rounds: rounds ?? this.rounds,
       selectedRound: selectedRound ?? this.selectedRound,
+      season: season ?? this.season,
     );
   }
 }
