@@ -1,13 +1,23 @@
 part of '../screens.dart';
 
-class FixturePage extends StatelessWidget {
+class FixturePage extends StatefulWidget {
   const FixturePage({super.key});
+
+  @override
+  State<FixturePage> createState() => _FixturePageState();
+}
+
+class _FixturePageState extends State<FixturePage> {
+  String? _expandedLeagueKey;
 
   @override
   Widget build(BuildContext context) {
     return BlocListener<SettingCubit, SettingState>(
       listenWhen: (previous, current) => previous.selectedDate != current.selectedDate,
       listener: (context, settingState) {
+        setState(() {
+          _expandedLeagueKey = null;
+        });
         final today = DateTime.now();
         final isToday = settingState.selectedDate.day == today.day && 
                         settingState.selectedDate.month == today.month && 
@@ -133,7 +143,17 @@ class FixturePage extends StatelessWidget {
                             ),
                             itemBuilder: (_, i) {
                               final comp = competitions[i];
-                              return CardGroupFixtureItem(competition: comp);
+                              final leagueKey = comp.league.id.isNotEmpty ? comp.league.id : comp.league.name;
+                              final isExpanded = _expandedLeagueKey == leagueKey;
+                              return CardGroupFixtureItem(
+                                competition: comp,
+                                isExpanded: isExpanded,
+                                onToggleExpanded: (expanded) {
+                                  setState(() {
+                                    _expandedLeagueKey = expanded ? leagueKey : null;
+                                  });
+                                },
+                              );
                             },
                             separatorBuilder: (_, i) => const Gap(20),
                             itemCount: competitions.length,
@@ -165,7 +185,17 @@ class FixturePage extends StatelessWidget {
                           ),
                           itemBuilder: (_, i) {
                             final comp = displayCompetitions[i];
-                            return CardGroupFixtureItem(competition: comp);
+                            final leagueKey = comp.league.id.isNotEmpty ? comp.league.id : comp.league.name;
+                            final isExpanded = _expandedLeagueKey == leagueKey;
+                            return CardGroupFixtureItem(
+                              competition: comp,
+                              isExpanded: isExpanded,
+                              onToggleExpanded: (expanded) {
+                                setState(() {
+                                  _expandedLeagueKey = expanded ? leagueKey : null;
+                                });
+                              },
+                            );
                           },
                           separatorBuilder: (_, i) => const Gap(20),
                           itemCount: displayCompetitions.length,

@@ -8,6 +8,8 @@ class LivePage extends StatefulWidget {
 }
 
 class _LivePageState extends State<LivePage> {
+  String? _expandedLeagueKey;
+
   @override
   void initState() {
     super.initState();
@@ -79,7 +81,17 @@ class _LivePageState extends State<LivePage> {
                 ),
                 itemBuilder: (_, i) {
                   final comp = competitions[i];
-                  return CardGroupFixtureItem(competition: comp);
+                  final leagueKey = comp.league.id.isNotEmpty ? comp.league.id : comp.league.name;
+                  final isExpanded = _expandedLeagueKey == leagueKey;
+                  return CardGroupFixtureItem(
+                    competition: comp,
+                    isExpanded: isExpanded,
+                    onToggleExpanded: (expanded) {
+                      setState(() {
+                        _expandedLeagueKey = expanded ? leagueKey : null;
+                      });
+                    },
+                  );
                 },
                 separatorBuilder: (_, i) => const Gap(20),
                 itemCount: competitions.length,

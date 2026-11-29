@@ -330,15 +330,24 @@ class CardCalendarItem extends StatelessWidget {
 }
 
 class CardGroupFixtureItem extends StatefulWidget {
-  const CardGroupFixtureItem({super.key, this.competition});
+  const CardGroupFixtureItem({
+    super.key,
+    this.competition,
+    this.isExpanded,
+    this.onToggleExpanded,
+  });
   final HomeCompetition? competition;
+  final bool? isExpanded;
+  final ValueChanged<bool>? onToggleExpanded;
 
   @override
   State<CardGroupFixtureItem> createState() => _CardGroupFixtureItemState();
 }
 
 class _CardGroupFixtureItemState extends State<CardGroupFixtureItem> {
-  bool _isExpanded = true;
+  bool _internalExpanded = false;
+
+  bool get _isExpanded => widget.isExpanded ?? _internalExpanded;
 
   @override
   Widget build(BuildContext context) {
@@ -368,9 +377,14 @@ class _CardGroupFixtureItemState extends State<CardGroupFixtureItem> {
         children: [
           InkWell(
             onTap: () {
-              setState(() {
-                _isExpanded = !_isExpanded;
-              });
+              final next = !_isExpanded;
+              if (widget.onToggleExpanded != null) {
+                widget.onToggleExpanded!(next);
+              } else {
+                setState(() {
+                  _internalExpanded = next;
+                });
+              }
             },
             borderRadius: BorderRadius.circular(10),
             child: Padding(
@@ -423,7 +437,7 @@ class _CardGroupFixtureItemState extends State<CardGroupFixtureItem> {
                     tooltip: 'Ver liga',
                   ),
                   AnimatedRotation(
-                    turns: _isExpanded ? 0.0 : 0.5,
+                    turns: _isExpanded ? 0.5 : 0.0,
                     duration: const Duration(milliseconds: 200),
                     child: const Icon(
                       Icons.keyboard_arrow_down,
