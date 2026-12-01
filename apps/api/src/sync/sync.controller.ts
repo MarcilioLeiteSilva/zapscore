@@ -19,6 +19,7 @@ import { Acreano2027SeederService } from './acreano-2027-seeder.service';
 import { Potiguar2027SeederService } from './potiguar-2027-seeder.service';
 import { Catarinense2027SeederService } from './catarinense-2027-seeder.service';
 import { Maranhense2027SeederService } from './maranhense-2027-seeder.service';
+import { Carioca2027SeederService } from './carioca-2027-seeder.service';
 import { NewsCrawlerService } from '../news/news-crawler.service';
 import { VideoCrawlerService } from '../videos/video-crawler.service';
 import { ApiKeyGuard } from '../common/guards/api-key.guard';
@@ -51,6 +52,7 @@ export class SyncController {
     private readonly potiguarSeeder: Potiguar2027SeederService,
     private readonly catarinenseSeeder: Catarinense2027SeederService,
     private readonly maranhenseSeeder: Maranhense2027SeederService,
+    private readonly cariocaSeeder: Carioca2027SeederService,
   ) {}
 
   @Post('seed-cearense-2027')
@@ -216,6 +218,11 @@ export class SyncController {
   @Post('seed-maranhense-2027')
   async seedMaranhense2027() {
     return this.maranhenseSeeder.seedMaranhense2027();
+  }
+
+  @Post('seed-carioca-2027')
+  async seedCarioca2027() {
+    return this.cariocaSeeder.seedCarioca2027();
   }
 
   @Post('news')

@@ -167,7 +167,7 @@ export class ContentScoutService {
       keywords: [
         'campeonato carioca', 'cariocão', 'cariocao', 'taça guanabara', 'taca guanabara', 'taça rio',
         'flamengo', 'fluminense', 'vasco da gama', 'botafogo', 'volta redonda', 'nova iguaçu',
-        'madureira', 'bangu', 'boavista-rj', 'sampaio corrêa-rj', 'portuguesa-rj', 'maricá', 'audax-rj'
+        'madureira', 'bangu', 'boavista-rj', 'sampaio corrêa-rj', 'portuguesa-rj', 'americano', 'americano-rj', 'maricá', 'audax-rj'
       ]
     },
     475: {
