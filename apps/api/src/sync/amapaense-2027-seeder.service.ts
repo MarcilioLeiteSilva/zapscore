@@ -43,7 +43,7 @@ export class Amapaense2027SeederService implements OnApplicationBootstrap {
       { key: 'santos_ap', externalId: 7785, name: 'Santos Futebol Clube do Amapá', code: 'SAN', logo: 'https://cdn-img.staticzz.com/img/logos/equipas/3454_imgbank_1709044764.png' },
       { key: 'oratorio', externalId: 10858, name: 'Oratório Recreativo Clube', code: 'ORA', logo: 'https://cdn-img.staticzz.com/img/logos/equipas/32994_imgbank.png' },
       { key: 'independente_ap', externalId: 10861, name: 'Independente Esporte Clube', code: 'IND', logo: 'https://cdn-img.staticzz.com/img/logos/equipas/3288_imgbank_1738173340.png' },
-      { key: 'ypiranga_ap', externalId: 7848, name: 'Ypiranga Clube', code: 'YPI', logo: 'https://cdn-img.staticzz.com/img/logos/equipas/3539_imgbank.png' },
+      { key: 'ypiranga_ap', externalId: 202752105, name: 'Ypiranga Clube', code: 'YPI', logo: 'https://cdn-img.staticzz.com/img/logos/equipas/3539_imgbank.png' },
       { key: 'portuguesa_ap', externalId: 270734, name: 'Portuguesa de Desporto do Amapá', code: 'POR', logo: 'https://cdn-img.staticzz.com/img/logos/equipas/270734_imgbank_1783433065.png' },
       { key: 'rio_norte', externalId: 78216, name: 'Rio Norte Futebol Clube', code: 'RNO', logo: 'https://cdn-img.staticzz.com/img/logos/equipas/78216_imgbank_1778018787.png' },
       { key: 'sao_jose_ap', externalId: 15622, name: 'SER São José', code: 'SJO', logo: 'https://cdn-img.staticzz.com/img/logos/equipas/40/4940_logo_sao_jose_ap_20260219162415.png' },
@@ -64,6 +64,23 @@ export class Amapaense2027SeederService implements OnApplicationBootstrap {
         },
       });
       teamDbMap.set(t.key, team.id);
+    }
+
+    // Migração segura: desvincula Ypiranga AP do externalId 7848 (canônico do Mirassol-SP) sem quebrar jogos/tabela do Amapaense 2027
+    const newYpirangaId = teamDbMap.get('ypiranga_ap');
+    const oldMirassolTeam = await this.prisma.team.findUnique({ where: { externalId: 7848 } });
+    if (newYpirangaId && oldMirassolTeam && oldMirassolTeam.id !== newYpirangaId) {
+      await this.prisma.fixture.updateMany({
+        where: { leagueId: league.id, season: 2027, homeTeamId: oldMirassolTeam.id },
+        data: { homeTeamId: newYpirangaId },
+      });
+      await this.prisma.fixture.updateMany({
+        where: { leagueId: league.id, season: 2027, awayTeamId: oldMirassolTeam.id },
+        data: { awayTeamId: newYpirangaId },
+      });
+      await this.prisma.standing.deleteMany({
+        where: { leagueId: league.id, season: 2027, teamId: oldMirassolTeam.id },
+      });
     }
 
     // 3. Upsert da Classificação Inicial (8 clubes zerados)
@@ -122,7 +139,7 @@ export class Amapaense2027SeederService implements OnApplicationBootstrap {
         { id: 1086102, name: 'Kaio', position: 'Defender', number: 5, age: 24, photo: '' },
         { id: 1086103, name: 'Marquinhos', position: 'Attacker', number: 7, age: 25, photo: '' },
       ],
-      7848: [ // Ypiranga AP
+      202752105: [ // Ypiranga AP
         { id: 784801, name: 'Rafael', position: 'Goalkeeper', number: 12, age: 26, photo: '' },
         { id: 784802, name: 'Guilherme', position: 'Defender', number: 4, age: 23, photo: '' },
         { id: 784803, name: 'Tony Love', position: 'Attacker', number: 9, age: 32, photo: '' },

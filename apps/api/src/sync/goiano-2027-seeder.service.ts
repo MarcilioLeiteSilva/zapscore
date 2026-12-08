@@ -44,7 +44,7 @@ export class Goiano2027SeederService implements OnApplicationBootstrap {
       { key: 'vila_nova', externalId: 140, name: 'Vila Nova', code: 'VIL', logo: 'https://wsrv.nl/?url=media.api-sports.io/football/teams/140.png' },
       { key: 'agro_ec', externalId: 27284, name: 'Agro EC', code: 'AGR', logo: 'https://wsrv.nl/?url=media.api-sports.io/football/teams/27284.png' },
       { key: 'anapolis', externalId: 7821, name: 'Anápolis', code: 'ANA', logo: 'https://wsrv.nl/?url=media.api-sports.io/football/teams/7821.png' },
-      { key: 'rio_verde', externalId: 7826, name: 'Rio Verde', code: 'RVE', logo: 'https://wsrv.nl/?url=media.api-sports.io/football/teams/7826.png' },
+      { key: 'rio_verde', externalId: 202762804, name: 'Rio Verde', code: 'RVE', logo: 'https://wsrv.nl/?url=media.api-sports.io/football/teams/7826.png' },
 
       // Grupo B
       { key: 'atletico_go', externalId: 144, name: 'Atlético Goianiense', code: 'ACG', logo: 'https://wsrv.nl/?url=media.api-sports.io/football/teams/144.png' },
@@ -74,6 +74,23 @@ export class Goiano2027SeederService implements OnApplicationBootstrap {
         },
       });
       teamDbMap.set(t.key, team.id);
+    }
+
+    // Migração segura: desvincula Rio Verde GO do externalId 7826 (canônico da Ferroviária-SP) sem quebrar jogos/tabela do Goiano 2027
+    const newRioVerdeId = teamDbMap.get('rio_verde');
+    const oldFerroviariaTeam = await this.prisma.team.findUnique({ where: { externalId: 7826 } });
+    if (newRioVerdeId && oldFerroviariaTeam && oldFerroviariaTeam.id !== newRioVerdeId) {
+      await this.prisma.fixture.updateMany({
+        where: { leagueId: league.id, season: 2027, homeTeamId: oldFerroviariaTeam.id },
+        data: { homeTeamId: newRioVerdeId },
+      });
+      await this.prisma.fixture.updateMany({
+        where: { leagueId: league.id, season: 2027, awayTeamId: oldFerroviariaTeam.id },
+        data: { awayTeamId: newRioVerdeId },
+      });
+      await this.prisma.standing.deleteMany({
+        where: { leagueId: league.id, season: 2027, teamId: oldFerroviariaTeam.id },
+      });
     }
 
     // 3. Upsert da Classificação Inicial (12 clubes zerados na Tabela Geral Única)

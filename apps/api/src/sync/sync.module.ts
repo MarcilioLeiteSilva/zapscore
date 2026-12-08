@@ -26,6 +26,7 @@ import { Potiguar2027SeederService } from './potiguar-2027-seeder.service';
 import { Catarinense2027SeederService } from './catarinense-2027-seeder.service';
 import { Maranhense2027SeederService } from './maranhense-2027-seeder.service';
 import { Carioca2027SeederService } from './carioca-2027-seeder.service';
+import { Paulista2027SeederService } from './paulista-2027-seeder.service';
 import { CompetitionsModule } from '../competitions/competitions.module';
 import { NewsModule } from '../news/news.module';
 import { VideosModule } from '../videos/videos.module';
@@ -37,8 +38,8 @@ import { RedisModule } from '../redis/redis.module';
 @Module({
   imports: [PrismaModule, ApiFootballModule, CompetitionsModule, NewsModule, VideosModule, FixturesModule, NotificationsModule, LineupsModule, RedisModule],
   controllers: [SyncController],
-  providers: [SyncService, SyncJobsService, SyncContentService, Cearense2027SeederService, Baiano2027SeederService, Sulmatogrossense2027SeederService, Tocantinense2027SeederService, Amapaense2027SeederService, Amazonense2027SeederService, Brasiliense2027SeederService, Mineiro2027SeederService, Capixaba2027SeederService, Rondoniense2027SeederService, Piauiense2027SeederService, Goiano2027SeederService, Paranaense2027SeederService, Paraense2027SeederService, Matogrossense2027SeederService, Acreano2027SeederService, Potiguar2027SeederService, Catarinense2027SeederService, Maranhense2027SeederService, Carioca2027SeederService],
-  exports: [SyncService, Cearense2027SeederService, Baiano2027SeederService, Sulmatogrossense2027SeederService, Tocantinense2027SeederService, Amapaense2027SeederService, Amazonense2027SeederService, Brasiliense2027SeederService, Mineiro2027SeederService, Capixaba2027SeederService, Rondoniense2027SeederService, Piauiense2027SeederService, Goiano2027SeederService, Paranaense2027SeederService, Paraense2027SeederService, Matogrossense2027SeederService, Acreano2027SeederService, Potiguar2027SeederService, Catarinense2027SeederService, Maranhense2027SeederService, Carioca2027SeederService],
+  providers: [SyncService, SyncJobsService, SyncContentService, Cearense2027SeederService, Baiano2027SeederService, Sulmatogrossense2027SeederService, Tocantinense2027SeederService, Amapaense2027SeederService, Amazonense2027SeederService, Brasiliense2027SeederService, Mineiro2027SeederService, Capixaba2027SeederService, Rondoniense2027SeederService, Piauiense2027SeederService, Goiano2027SeederService, Paranaense2027SeederService, Paraense2027SeederService, Matogrossense2027SeederService, Acreano2027SeederService, Potiguar2027SeederService, Catarinense2027SeederService, Maranhense2027SeederService, Carioca2027SeederService, Paulista2027SeederService],
+  exports: [SyncService, Cearense2027SeederService, Baiano2027SeederService, Sulmatogrossense2027SeederService, Tocantinense2027SeederService, Amapaense2027SeederService, Amazonense2027SeederService, Brasiliense2027SeederService, Mineiro2027SeederService, Capixaba2027SeederService, Rondoniense2027SeederService, Piauiense2027SeederService, Goiano2027SeederService, Paranaense2027SeederService, Paraense2027SeederService, Matogrossense2027SeederService, Acreano2027SeederService, Potiguar2027SeederService, Catarinense2027SeederService, Maranhense2027SeederService, Carioca2027SeederService, Paulista2027SeederService],
 })
 export class SyncModule {}
 

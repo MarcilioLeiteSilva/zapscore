@@ -263,7 +263,7 @@ export class NewsService implements OnModuleInit {
       const regionalLeagueRules: Array<{ extId: number; keywords: string[] }> = [
         { extId: 622, keywords: ['campeonato pernambucano', 'pernambucano', 'turno forró', 'turno forro', 'turno frevo', 'fpf-pe', 'futebol pernambucano'] },
         { extId: 624, keywords: ['campeonato carioca', 'cariocão', 'cariocao', 'taça guanabara', 'taca guanabara', 'taça rio', 'taca rio', 'ferj'] },
-        { extId: 475, keywords: ['campeonato paulista', 'paulistão', 'paulistao', 'futebol paulista'] },
+        { extId: 475, keywords: ['campeonato paulista', 'paulistão', 'paulistao', 'paulistão sil', 'paulistao sil', 'futebol paulista', 'fpf-sp', 'novorizontino', 'capivariano', 'botafogo-sp', 'são bernardo', 'sao bernardo', 'noroeste', 'juventus-sp', 'juventus da mooca', 'ferroviária', 'ferroviaria', 'primavera-sp', 'primavera de indaiatuba', 'portuguesa-sp', 'guarani de campinas', 'mirassol'] },
         { extId: 629, keywords: ['campeonato mineiro', 'mineiro sicoob', 'troféu inconfidência', 'mineirão', 'mineirao', 'fmf'] },
         { extId: 477, keywords: ['campeonato gaúcho', 'campeonato gaucho', 'gauchão', 'gauchao', 'futebol gaúcho', 'futebol gaucho', 'fgf'] },
         { extId: 613, keywords: ['campeonato cearense', 'cearense', 'manjadinho', 'fcf'] },

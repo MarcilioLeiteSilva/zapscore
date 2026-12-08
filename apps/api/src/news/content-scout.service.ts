@@ -174,10 +174,12 @@ export class ContentScoutService {
       name: 'Campeonato Paulista',
       country: 'Brasil',
       keywords: [
-        'campeonato paulista', 'paulistão', 'paulistao', 'palmeiras', 'são paulo', 'corinthians',
-        'santos fc', 'red bull bragantino', 'ponte preta', 'guarani', 'mirassol', 'novorizontino',
-        'ituano', 'botafogo-sp', 'são bernardo', 'inter de limeira', 'água santa', 'santo andré',
-        'portuguesa', 'noroeste', 'velo clube'
+        'campeonato paulista', 'paulistão', 'paulistao', 'paulistão sil', 'paulistao sil', 'fpf',
+        'corinthians', 'palmeiras', 'santos fc', 'são paulo', 'sao paulo',
+        'novorizontino', 'portuguesa', 'red bull bragantino', 'capivariano',
+        'guarani', 'botafogo-sp', 'mirassol', 'primavera-sp', 'primavera',
+        'são bernardo', 'sao bernardo', 'noroeste', 'juventus-sp', 'juventus da mooca',
+        'ferroviária', 'ferroviaria'
       ]
     },
     629: {
