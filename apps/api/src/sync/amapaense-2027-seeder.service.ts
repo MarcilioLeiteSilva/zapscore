@@ -39,7 +39,7 @@ export class Amapaense2027SeederService implements OnApplicationBootstrap {
 
     // 2. Upsert dos 8 Clubes Oficiais com Escudos Reais de Alta Resolução via oGol/FAF
     const TEAMS_DEF = [
-      { key: 'trem', externalId: 2224, name: 'Trem Desportivo Clube', code: 'TRE', logo: 'https://cdn-img.staticzz.com/img/logos/equipas/3498_imgbank_1783433513.png' },
+      { key: 'trem', externalId: 202752101, name: 'Trem Desportivo Clube', code: 'TRE', logo: 'https://cdn-img.staticzz.com/img/logos/equipas/3498_imgbank_1783433513.png' },
       { key: 'santos_ap', externalId: 7785, name: 'Santos Futebol Clube do Amapá', code: 'SAN', logo: 'https://cdn-img.staticzz.com/img/logos/equipas/3454_imgbank_1709044764.png' },
       { key: 'oratorio', externalId: 10858, name: 'Oratório Recreativo Clube', code: 'ORA', logo: 'https://cdn-img.staticzz.com/img/logos/equipas/32994_imgbank.png' },
       { key: 'independente_ap', externalId: 10861, name: 'Independente Esporte Clube', code: 'IND', logo: 'https://cdn-img.staticzz.com/img/logos/equipas/3288_imgbank_1738173340.png' },
@@ -83,6 +83,23 @@ export class Amapaense2027SeederService implements OnApplicationBootstrap {
       });
     }
 
+    // Migração segura: desvincula Trem AP do externalId 2224 (canônico do CS Sergipe) sem quebrar jogos/tabela do Amapaense 2027
+    const newTremId = teamDbMap.get('trem');
+    const oldSergipeTeam = await this.prisma.team.findUnique({ where: { externalId: 2224 } });
+    if (newTremId && oldSergipeTeam && oldSergipeTeam.id !== newTremId) {
+      await this.prisma.fixture.updateMany({
+        where: { leagueId: league.id, season: 2027, homeTeamId: oldSergipeTeam.id },
+        data: { homeTeamId: newTremId },
+      });
+      await this.prisma.fixture.updateMany({
+        where: { leagueId: league.id, season: 2027, awayTeamId: oldSergipeTeam.id },
+        data: { awayTeamId: newTremId },
+      });
+      await this.prisma.standing.deleteMany({
+        where: { leagueId: league.id, season: 2027, teamId: oldSergipeTeam.id },
+      });
+    }
+
     // 3. Upsert da Classificação Inicial (8 clubes zerados)
     let rank = 1;
     for (const t of TEAMS_DEF) {
@@ -115,7 +132,7 @@ export class Amapaense2027SeederService implements OnApplicationBootstrap {
 
     // 4. Plantéis Canônicos em TeamSquad
     const SQUADS_DEF: Record<number, any[]> = {
-      2224: [ // Trem
+      202752101: [ // Trem
         { id: 222401, name: 'Vitor Hugo', position: 'Goalkeeper', number: 1, age: 31, photo: 'https://cdn-img.staticzz.com/img/jogadores/31/349831_med__20260301120000.png' },
         { id: 222402, name: 'Felipe Macapá', position: 'Defender', number: 3, age: 28, photo: '' },
         { id: 222403, name: 'Daniel Silva', position: 'Defender', number: 4, age: 26, photo: '' },

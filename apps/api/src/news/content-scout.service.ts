@@ -294,6 +294,17 @@ export class ContentScoutService {
         'cametá', 'cameta', 'santa rosa', 'capitão poço', 'capitao poco', 'são raimundo-pa',
         'amazônia independente', 'amazonia independente', 'izabelense', 'urumajó', 'urumajo', 'mangueirão'
       ]
+    },
+    626: {
+      name: 'Campeonato Sergipano',
+      country: 'Brasil',
+      keywords: [
+        'campeonato sergipano', 'sergipão', 'sergipao', 'futebol sergipano', 'fsf', 'batistão', 'mendonção',
+        'confiança', 'confianca', 'sergipe', 'gipão', 'gipao', 'itabaiana', 'lagarto', 'falcon',
+        'américa de propriá', 'america de propria', 'américa-se', 'america-se',
+        'atlético gloriense', 'atletico gloriense', 'gloriense', 'maruinense',
+        'frei paulistano', 'freipaulistano', 'guarany-se', 'guarany de porto da folha'
+      ]
     }
   };
 
