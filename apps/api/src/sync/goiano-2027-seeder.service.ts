@@ -43,7 +43,7 @@ export class Goiano2027SeederService implements OnApplicationBootstrap {
       // Grupo A
       { key: 'vila_nova', externalId: 140, name: 'Vila Nova', code: 'VIL', logo: 'https://wsrv.nl/?url=media.api-sports.io/football/teams/140.png' },
       { key: 'agro_ec', externalId: 27284, name: 'Agro EC', code: 'AGR', logo: 'https://wsrv.nl/?url=media.api-sports.io/football/teams/27284.png' },
-      { key: 'anapolis', externalId: 7821, name: 'Anápolis', code: 'ANA', logo: 'https://wsrv.nl/?url=media.api-sports.io/football/teams/7821.png' },
+      { key: 'anapolis', externalId: 7852, name: 'Anápolis', code: 'ANA', logo: 'https://wsrv.nl/?url=media.api-sports.io/football/teams/7852.png' },
       { key: 'rio_verde', externalId: 202762804, name: 'Rio Verde', code: 'RVE', logo: 'https://wsrv.nl/?url=media.api-sports.io/football/teams/7826.png' },
 
       // Grupo B
@@ -90,6 +90,23 @@ export class Goiano2027SeederService implements OnApplicationBootstrap {
       });
       await this.prisma.standing.deleteMany({
         where: { leagueId: league.id, season: 2027, teamId: oldFerroviariaTeam.id },
+      });
+    }
+
+    // Migração segura: desvincula Anápolis GO do externalId 7821 (canônico do Atlético Roraima-RR) para 7852 (canônico do Anápolis-GO)
+    const newAnapolisId = teamDbMap.get('anapolis');
+    const oldAtleticoRoraimaTeam = await this.prisma.team.findUnique({ where: { externalId: 7821 } });
+    if (newAnapolisId && oldAtleticoRoraimaTeam && oldAtleticoRoraimaTeam.id !== newAnapolisId) {
+      await this.prisma.fixture.updateMany({
+        where: { leagueId: league.id, season: 2027, homeTeamId: oldAtleticoRoraimaTeam.id },
+        data: { homeTeamId: newAnapolisId },
+      });
+      await this.prisma.fixture.updateMany({
+        where: { leagueId: league.id, season: 2027, awayTeamId: oldAtleticoRoraimaTeam.id },
+        data: { awayTeamId: newAnapolisId },
+      });
+      await this.prisma.standing.deleteMany({
+        where: { leagueId: league.id, season: 2027, teamId: oldAtleticoRoraimaTeam.id },
       });
     }
 

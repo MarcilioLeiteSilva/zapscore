@@ -305,6 +305,16 @@ export class ContentScoutService {
         'atlético gloriense', 'atletico gloriense', 'gloriense', 'maruinense',
         'frei paulistano', 'freipaulistano', 'guarany-se', 'guarany de porto da folha'
       ]
+    },
+    607: {
+      name: 'Campeonato Roraimense',
+      country: 'Brasil',
+      keywords: [
+        'campeonato roraimense', 'roraimense', 'roraimão', 'roraimao', 'futebol roraimense', 'frf', 'canarinho',
+        'são raimundo-rr', 'sao raimundo-rr', 'baré', 'bare-rr', 'atlético roraima', 'atletico roraima',
+        'monte roraima', 'náutico-rr', 'nautico-rr', 'grêmio atlético sampaio', 'gremio atletico sampaio', 'gas-rr',
+        'associação esportiva real', 'real-rr'
+      ]
     }
   };
 
