@@ -53,7 +53,7 @@ export class Goiano2027SeederService implements OnApplicationBootstrap {
       { key: 'goiatuba', externalId: 15620, name: 'Goiatuba', code: 'GTB', logo: 'https://wsrv.nl/?url=media.api-sports.io/football/teams/15620.png' },
 
       // Grupo C
-      { key: 'goias', externalId: 119, name: 'Goiás', code: 'GOI', logo: 'https://wsrv.nl/?url=media.api-sports.io/football/teams/119.png' },
+      { key: 'goias', externalId: 151, name: 'Goiás', code: 'GOI', logo: 'https://wsrv.nl/?url=media.api-sports.io/football/teams/151.png' },
       { key: 'crac', externalId: 7823, name: 'CRAC', code: 'CRA', logo: 'https://wsrv.nl/?url=media.api-sports.io/football/teams/7823.png' },
       { key: 'goianesia', externalId: 7825, name: 'Goianésia', code: 'GNS', logo: 'https://wsrv.nl/?url=media.api-sports.io/football/teams/7825.png' },
       { key: 'jataiense', externalId: 10860, name: 'Jataiense', code: 'JAT', logo: 'https://wsrv.nl/?url=media.api-sports.io/football/teams/10860.png' },
@@ -107,6 +107,23 @@ export class Goiano2027SeederService implements OnApplicationBootstrap {
       });
       await this.prisma.standing.deleteMany({
         where: { leagueId: league.id, season: 2027, teamId: oldAtleticoRoraimaTeam.id },
+      });
+    }
+
+    // Migração segura: desvincula Goiás GO do externalId 119 (canônico do Internacional-RS) para 151 (canônico do Goiás-GO)
+    const newGoiasId = teamDbMap.get('goias');
+    const oldInternacionalTeam = await this.prisma.team.findUnique({ where: { externalId: 119 } });
+    if (newGoiasId && oldInternacionalTeam && oldInternacionalTeam.id !== newGoiasId) {
+      await this.prisma.fixture.updateMany({
+        where: { leagueId: league.id, season: 2027, homeTeamId: oldInternacionalTeam.id },
+        data: { homeTeamId: newGoiasId },
+      });
+      await this.prisma.fixture.updateMany({
+        where: { leagueId: league.id, season: 2027, awayTeamId: oldInternacionalTeam.id },
+        data: { awayTeamId: newGoiasId },
+      });
+      await this.prisma.standing.deleteMany({
+        where: { leagueId: league.id, season: 2027, teamId: oldInternacionalTeam.id },
       });
     }
 

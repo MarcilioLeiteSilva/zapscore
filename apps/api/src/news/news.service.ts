@@ -265,7 +265,7 @@ export class NewsService implements OnModuleInit {
         { extId: 624, keywords: ['campeonato carioca', 'cariocão', 'cariocao', 'taça guanabara', 'taca guanabara', 'taça rio', 'taca rio', 'ferj'] },
         { extId: 475, keywords: ['campeonato paulista', 'paulistão', 'paulistao', 'paulistão sil', 'paulistao sil', 'futebol paulista', 'fpf-sp', 'novorizontino', 'capivariano', 'botafogo-sp', 'são bernardo', 'sao bernardo', 'noroeste', 'juventus-sp', 'juventus da mooca', 'ferroviária', 'ferroviaria', 'primavera-sp', 'primavera de indaiatuba', 'portuguesa-sp', 'guarani de campinas', 'mirassol'] },
         { extId: 629, keywords: ['campeonato mineiro', 'mineiro sicoob', 'troféu inconfidência', 'mineirão', 'mineirao', 'fmf'] },
-        { extId: 477, keywords: ['campeonato gaúcho', 'campeonato gaucho', 'gauchão', 'gauchao', 'futebol gaúcho', 'futebol gaucho', 'fgf'] },
+        { extId: 477, keywords: ['campeonato gaúcho', 'campeonato gaucho', 'gauchão', 'gauchao', 'futebol gaúcho', 'futebol gaucho', 'fgf', 'taça farroupilha', 'taca farroupilha', 'gre-nal', 'grenal', 'grêmio', 'gremio', 'internacional', 'juventude', 'caxias', 'brasil de pelotas', 'brasil-pel', 'ypiranga-rs', 'ypiranga de erechim', 'são josé-rs', 'sao jose-rs', 'novo hamburgo', 'são luiz', 'sao luiz', 'guarany de bagé', 'guarany de bage', 'passo fundo', 'monsoon'] },
         { extId: 613, keywords: ['campeonato cearense', 'cearense', 'manjadinho', 'fcf'] },
         { extId: 602, keywords: ['campeonato baiano', 'baianão', 'baianao', 'fbf'] },
         { extId: 522, keywords: ['campeonato amazonense', 'amazonense', 'barezão', 'barezao', 'faf'] },

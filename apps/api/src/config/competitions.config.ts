@@ -126,7 +126,7 @@ export const SUPPORTED_COMPETITIONS: CompetitionConfig[] = [
     name: 'Campeonato Gaúcho Série A',
     country: 'Brazil',
     type: 'league',
-    activeSeasons: [2026],
+    activeSeasons: [2026, 2027],
   },
   {
     code: 'BR_GAUCHO_2',

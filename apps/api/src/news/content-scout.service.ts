@@ -195,9 +195,10 @@ export class ContentScoutService {
       name: 'Campeonato Gaúcho',
       country: 'Brasil',
       keywords: [
-        'campeonato gaúcho', 'gauchão', 'gauchao', 'grêmio', 'internacional', 'juventude',
-        'caxias', 'brasil de pelotas', 'ypiranga', 'são josé-rs', 'novo hamburgo', 'avenida',
-        'santa cruz-rs', 'são luiz', 'guarany de bagé'
+        'campeonato gaúcho', 'gauchão', 'gauchao', 'taça farroupilha', 'taca farroupilha', 'gre-nal', 'grenal',
+        'grêmio', 'gremio', 'internacional', 'juventude', 'caxias', 'brasil de pelotas', 'brasil-pel',
+        'ypiranga', 'são josé-rs', 'sao jose-rs', 'novo hamburgo', 'são luiz', 'sao luiz',
+        'guarany de bagé', 'guarany de bage', 'passo fundo', 'monsoon'
       ]
     },
     609: {
