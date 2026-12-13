@@ -129,4 +129,21 @@ export const ECOSYSTEM_MODULES: EcosystemModule[] = [
       { id: 999, slug: 'zapscorefut', name: 'ZapscoreFut', country: 'App Mobile Central', flag: '⚡' },
     ],
   },
+  {
+    id: 'brasfut',
+    name: 'Módulo Brasfut',
+    shortName: 'Brasfut',
+    icon: Smartphone,
+    badge: 'PocketBase',
+    badgeColor: 'bg-emerald-500/10 text-emerald-400 border-emerald-500/20',
+    href: '/adminpanel/brasfut',
+    dbType: 'pocketbase',
+    dbUrl: 'https://zapscore-pocketbase-brasfut.gtalg3.easypanel.host',
+    leagues: [
+      { id: 1001, slug: 'futebol-brasil', name: 'Brasfut Futebol Brasil', country: 'App Mobile • Brasil', flag: '🇧🇷' },
+      { id: 1002, slug: 'futebol-continental', name: 'Brasfut Futebol Continental', country: 'App Mobile • América do Sul', flag: '🌎' },
+      { id: 1003, slug: 'futebol-internacional', name: 'Brasfut Futebol Internacional', country: 'App Mobile • Mundo', flag: '🌍' },
+      { id: 1004, slug: 'futebol-feminino', name: 'Brasfut Futebol Feminino', country: 'App Mobile • Feminino', flag: '👑' },
+    ],
+  },
 ];
