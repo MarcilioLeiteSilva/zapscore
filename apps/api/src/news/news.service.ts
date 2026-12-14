@@ -75,31 +75,78 @@ export class NewsService implements OnModuleInit {
     });
 
     // Camada Defensiva em Tempo Real do Content Scout:
-    // Garante que nenhuma notícia italiana vaze no feed do Brasileirão Série A (ID 71)
-    const isBrasileiraoRequest = leagueId === '71' || (news.length > 0 && news[0].league?.externalId === 71);
-    if (isBrasileiraoRequest) {
+    // Protege ligas e estaduais brasileiros contra fontes estrangeiras, temas fora do futebol
+    // e vazamento cruzado de blogs clubistas/regionais de outros estados.
+    const resolvedExtId = leagueId && !leagueId.includes('-') ? parseInt(leagueId, 10) : (news[0]?.league?.externalId ?? null);
+    const brazilianStateIds = new Set([
+      629, 619, 624, 851, 475, 476, 477, 478, 853, 602, 613, 606, 614,
+      609, 620, 622, 603, 608, 604, 611, 628, 630, 623, 610, 77, 616,
+      621, 626, 627, 522, 520, 521, 615, 607, 631,
+    ]);
+    const brazilianNationalIds = new Set([71, 72, 73, 612, 74]);
+    const isBrazilianStateReq = resolvedExtId !== null && brazilianStateIds.has(resolvedExtId);
+    const isBrazilianLeagueReq = isBrazilianStateReq || (resolvedExtId !== null && brazilianNationalIds.has(resolvedExtId));
+
+    if (isBrazilianLeagueReq) {
+      const foreignOnlySources = [
+        'football italia', 'caughtoffside', 'mundo deportivo', 'bbc sport',
+        'the guardian', 'inside world football', 'sky sports', 'diario as',
+        'marca', 'kicker', 'espn fc', 'cbs sports', 'talksport', 'fourfourtwo',
+      ];
+      const nonFootballNoise = [
+        'automobilismo', 'laguna seca', 'fórmula 1', 'formula 1', 'motogp',
+        'nascar', 'stock car', 'nota de us$', 'donald trump', 'eleições presidenciais',
+        'roland garros', 'wimbledon', 'superliga de vôlei',
+      ];
       const strictItalianTokens = [
         'football italia', 'serie a tim', 'calcio', 'scudetto', 'coppa italia',
         'serie a enilive', 'juventus', 'ac milan', 'inter milan', 'internazionale',
         'as roma', 'lazio', 'atalanta', 'fiorentina', 'bologna', 'torino', 'monza',
         'sassuolo', 'genoa', 'udinese', 'lecce', 'verona', 'cagliari', 'empoli',
-        'salernitana', 'frosinone', 'como 1907', 'parma calcio', 'venezia fc'
+        'salernitana', 'frosinone', 'como 1907', 'parma calcio', 'venezia fc',
       ];
       const brazilianClubs = [
         'flamengo', 'palmeiras', 'corinthians', 'são paulo', 'sao paulo', 'grêmio',
         'gremio', 'internacional', 'botafogo', 'fluminense', 'vasco', 'cruzeiro',
         'atlético-mg', 'atletico-mg', 'bahia', 'fortaleza', 'athletico-pr', 'cuiabá',
         'cuiaba', 'vitória', 'vitoria', 'juventude', 'criciúma', 'criciuma', 'atlético-go',
-        'atletico-go', 'bragantino', 'brasileirão', 'brasileirao'
+        'atletico-go', 'bragantino', 'brasileirão', 'brasileirao',
+      ];
+      // Fontes hiper-locais / clubistas que pertencem apenas a um estado específico
+      const stateLockedSources: Array<{ token: string; allowedStates: number[] }> = [
+        { token: 'central da toca', allowedStates: [629, 619] },
+        { token: 'coluna do fla', allowedStates: [624, 851] },
+        { token: 'nosso palestra', allowedStates: [475, 476] },
+        { token: 'pb esportes', allowedStates: [603] },
+        { token: 'imirante', allowedStates: [608] },
+        { token: 'arena pará', allowedStates: [627] },
+        { token: 'arena para', allowedStates: [627] },
+        { token: 'fed amazonense', allowedStates: [522] },
       ];
 
       const filtered = news.filter((item) => {
         const text = `${item.title || ''} ${item.description || ''}`.toLowerCase();
         const source = (item.source || '').toLowerCase();
-        const hasItalianMarker = strictItalianTokens.some(kw => text.includes(kw) || source.includes(kw));
-        const hasBrazilianMarker = brazilianClubs.some(kw => text.includes(kw));
 
-        // Se tiver marcador italiano e NENHUM clube brasileiro, bloqueia para o Brasileirão
+        // 1. Bloqueia fontes estrangeiras em ligas/estaduais brasileiros
+        if (foreignOnlySources.some((fs) => source.includes(fs))) {
+          return false;
+        }
+        // 2. Bloqueia ruído fora do futebol (política, automobilismo, etc.)
+        if (nonFootballNoise.some((kw) => text.includes(kw) || source.includes(kw))) {
+          return false;
+        }
+        // 3. Bloqueia vazamento de blogs clubistas/locais de um estado em outro estadual
+        if (isBrazilianStateReq && resolvedExtId !== null) {
+          for (const rule of stateLockedSources) {
+            if (source.includes(rule.token) && !rule.allowedStates.includes(resolvedExtId)) {
+              return false;
+            }
+          }
+        }
+        // 4. Proteção anti-Calcio na Série A e Estaduais
+        const hasItalianMarker = strictItalianTokens.some((kw) => text.includes(kw) || source.includes(kw));
+        const hasBrazilianMarker = brazilianClubs.some((kw) => text.includes(kw));
         if (hasItalianMarker && !hasBrazilianMarker) {
           return false;
         }
@@ -260,27 +307,71 @@ export class NewsService implements OnModuleInit {
         if (l.externalId) leaguesByExtId.set(l.externalId, l);
       }
 
+      // Mapeamento direto de URLs ge.globo.com/<uf>/ para o Estadual correspondente (100% preciso para os 27 estados)
+      const geStateUrlMap: Array<{ path: string; extId: number }> = [
+        { path: 'ge.globo.com/ac/', extId: 520 },
+        { path: 'ge.globo.com/al/', extId: 77 },
+        { path: 'ge.globo.com/ap/', extId: 521 },
+        { path: 'ge.globo.com/am/', extId: 522 },
+        { path: 'ge.globo.com/ba/', extId: 602 },
+        { path: 'ge.globo.com/ce/', extId: 609 },
+        { path: 'ge.globo.com/df/', extId: 610 },
+        { path: 'ge.globo.com/es/', extId: 611 },
+        { path: 'ge.globo.com/go/', extId: 628 },
+        { path: 'ge.globo.com/ma/', extId: 608 },
+        { path: 'ge.globo.com/mt/', extId: 630 },
+        { path: 'ge.globo.com/ms/', extId: 623 },
+        { path: 'ge.globo.com/mg/', extId: 629 },
+        { path: 'ge.globo.com/pa/', extId: 627 },
+        { path: 'ge.globo.com/pb/', extId: 603 },
+        { path: 'ge.globo.com/pr/', extId: 606 },
+        { path: 'ge.globo.com/pe/', extId: 622 },
+        { path: 'ge.globo.com/pi/', extId: 621 },
+        { path: 'ge.globo.com/rj/', extId: 624 },
+        { path: 'ge.globo.com/rn/', extId: 616 },
+        { path: 'ge.globo.com/rs/', extId: 477 },
+        { path: 'ge.globo.com/ro/', extId: 615 },
+        { path: 'ge.globo.com/rr/', extId: 607 },
+        { path: 'ge.globo.com/sc/', extId: 604 },
+        { path: 'ge.globo.com/sp/', extId: 475 },
+        { path: 'ge.globo.com/se/', extId: 626 },
+        { path: 'ge.globo.com/to/', extId: 631 },
+      ];
+
+      const foreignOnlySources = [
+        'football italia', 'caughtoffside', 'mundo deportivo', 'bbc sport',
+        'the guardian', 'inside world football', 'sky sports', 'diario as',
+        'marca', 'kicker', 'espn fc', 'cbs sports', 'talksport',
+      ];
+
       const regionalLeagueRules: Array<{ extId: number; keywords: string[] }> = [
-        { extId: 622, keywords: ['campeonato pernambucano', 'pernambucano', 'turno forró', 'turno forro', 'turno frevo', 'fpf-pe', 'futebol pernambucano'] },
-        { extId: 624, keywords: ['campeonato carioca', 'cariocão', 'cariocao', 'taça guanabara', 'taca guanabara', 'taça rio', 'taca rio', 'ferj'] },
-        { extId: 475, keywords: ['campeonato paulista', 'paulistão', 'paulistao', 'paulistão sil', 'paulistao sil', 'futebol paulista', 'fpf-sp', 'novorizontino', 'capivariano', 'botafogo-sp', 'são bernardo', 'sao bernardo', 'noroeste', 'juventus-sp', 'juventus da mooca', 'ferroviária', 'ferroviaria', 'primavera-sp', 'primavera de indaiatuba', 'portuguesa-sp', 'guarani de campinas', 'mirassol'] },
-        { extId: 629, keywords: ['campeonato mineiro', 'mineiro sicoob', 'troféu inconfidência', 'mineirão', 'mineirao', 'fmf'] },
-        { extId: 477, keywords: ['campeonato gaúcho', 'campeonato gaucho', 'gauchão', 'gauchao', 'futebol gaúcho', 'futebol gaucho', 'fgf', 'taça farroupilha', 'taca farroupilha', 'gre-nal', 'grenal', 'grêmio', 'gremio', 'internacional', 'juventude', 'caxias', 'brasil de pelotas', 'brasil-pel', 'ypiranga-rs', 'ypiranga de erechim', 'são josé-rs', 'sao jose-rs', 'novo hamburgo', 'são luiz', 'sao luiz', 'guarany de bagé', 'guarany de bage', 'passo fundo', 'monsoon'] },
-        { extId: 613, keywords: ['campeonato cearense', 'cearense', 'manjadinho', 'fcf'] },
-        { extId: 602, keywords: ['campeonato baiano', 'baianão', 'baianao', 'fbf'] },
-        { extId: 522, keywords: ['campeonato amazonense', 'amazonense', 'barezão', 'barezao', 'faf'] },
-        { extId: 521, keywords: ['campeonato amapaense', 'amapaense', 'amapazão', 'amapazao', 'faf-ap'] },
-        { extId: 610, keywords: ['campeonato brasiliense', 'brasiliense', 'candangão', 'candangao', 'ffdf', 'futebol brasiliense', 'candango'] },
-        { extId: 611, keywords: ['campeonato capixaba', 'capixabão', 'capixabao', 'futebol capixaba', 'fes'] },
-        { extId: 615, keywords: ['campeonato rondoniense', 'rondoniense', 'ffer', 'futebol rondoniense', 'rondoniense sicoob', 'rondoniense sicredi'] },
-        { extId: 628, keywords: ['campeonato goiano', 'goianão', 'goianao', 'fgf', 'futebol goiano', 'goiano 1ª divisão', 'goiano 1a divisao', 'vila nova', 'atlético-go', 'atletico-go', 'goiás ec', 'goias ec', 'aparecidense', 'anápolis', 'anapolis', 'crac', 'goianésia', 'goianesia', 'goiatuba', 'jataiense', 'anapolina', 'rio verde', 'agro ec'] },
-        { extId: 621, keywords: ['campeonato piauiense', 'piauiense', 'ffp', 'futebol piauiense'] },
-        { extId: 606, keywords: ['campeonato paranaense', 'paranaense', 'futebol paranaense', 'fpf-pr', 'athletico-pr', 'coritiba', 'operário-pr', 'operario-pr', 'maringá', 'maringa', 'londrina', 'fc cascavel', 'cianorte', 'azuriz', 'são joseense', 'sao joseense', 'paraná clube', 'parana clube', 'foz do iguaçu', 'foz do iguacu', 'paranavaí', 'paranavai'] },
+        { extId: 622, keywords: ['campeonato pernambucano', 'pernambucano', 'turno forró', 'turno forro', 'turno frevo', 'fpf-pe', 'futebol pernambucano', 'sport recife', 'náutico-pe', 'nautico-pe', 'santa cruz-pe', 'retrô fc', 'retro fc', 'central de caruaru', 'maguary', 'decisão-pe', 'afogados'] },
+        { extId: 624, keywords: ['campeonato carioca', 'cariocão', 'cariocao', 'taça guanabara', 'taca guanabara', 'taça rio', 'taca rio', 'ferj', 'futebol carioca', 'volta redonda', 'bangu', 'boavista-rj', 'madureira', 'nova iguaçu', 'nova iguacu', 'portuguesa-rj', 'sampaio corrêa-rj', 'maricá fc', 'marica fc'] },
+        { extId: 475, keywords: ['campeonato paulista', 'paulistão', 'paulistao', 'paulistão sil', 'paulistao sil', 'futebol paulista', 'fpf-sp', 'novorizontino', 'capivariano', 'botafogo-sp', 'são bernardo', 'sao bernardo', 'noroeste', 'juventus-sp', 'juventus da mooca', 'ferroviária', 'ferroviaria', 'primavera-sp', 'primavera de indaiatuba', 'portuguesa-sp', 'guarani de campinas', 'mirassol', 'ponte preta', 'inter de limeira', 'água santa', 'agua santa', 'velo clube'] },
+        { extId: 629, keywords: ['campeonato mineiro', 'mineiro sicoob', 'troféu inconfidência', 'trofeu inconfidencia', 'mineirão', 'mineirao', 'fmf-mg', 'federação mineira', 'federacao mineira', 'futebol mineiro', 'atlético-mg', 'atletico-mg', 'atlético mineiro', 'atletico mineiro', 'américa-mg', 'america-mg', 'américa mineiro', 'america mineiro', 'tombense', 'athletic club', 'athletic-mg', 'pouso alegre', 'betim futebol', 'democrata gv', 'uberlândia ec', 'uberlandia ec', 'villa nova-mg', 'itabirito', 'north esporte', 'urt patos'] },
+        { extId: 477, keywords: ['campeonato gaúcho', 'campeonato gaucho', 'gauchão', 'gauchao', 'futebol gaúcho', 'futebol gaucho', 'fgf-rs', 'federação gaúcha', 'federacao gaucha', 'taça farroupilha', 'taca farroupilha', 'gre-nal', 'grenal', 'grêmio', 'gremio', 'internacional', 'juventude', 'caxias', 'brasil de pelotas', 'brasil-pel', 'ypiranga-rs', 'ypiranga de erechim', 'são josé-rs', 'sao jose-rs', 'novo hamburgo', 'são luiz', 'sao luiz', 'guarany de bagé', 'guarany de bage', 'passo fundo', 'monsoon'] },
+        { extId: 609, keywords: ['campeonato cearense', 'cearense', 'manjadinho', 'fcf-ce', 'federação cearense', 'federacao cearense', 'futebol cearense', 'ceará sc', 'ceara sc', 'fortaleza ec', 'ferroviário-ce', 'ferroviario-ce', 'floresta ec', 'maracanã-ce', 'maracana-ce', 'iguatu', 'horizonte fc', 'barbalha', 'tirol-ce'] },
+        { extId: 602, keywords: ['campeonato baiano', 'baianão', 'baianao', 'fbf', 'futebol baiano', 'ec bahia', 'ec vitória', 'ec vitoria', 'juazeirense', 'jacuipense', 'atlético de alagoinhas', 'atletico de alagoinhas', 'jequié', 'jequie', 'barcelona de ilhéus', 'barcelona de ilheus', 'porto-ba', 'colo-colo-ba'] },
+        { extId: 604, keywords: ['campeonato catarinense', 'catarinense', 'fcf-sc', 'federação catarinense', 'federacao catarinense', 'futebol catarinense', 'avaí', 'avai', 'figueirense', 'chapecoense', 'criciúma', 'criciuma', 'brusque fc', 'joinville', 'barra fc', 'marcílio dias', 'marcilio dias', 'concórdia', 'concordia', 'hercílio luz', 'hercilio luz', 'santa catarina clube'] },
+        { extId: 603, keywords: ['campeonato paraibano', 'paraibano', 'fpf-pb', 'federação paraibana', 'federacao paraibana', 'futebol paraibano', 'botafogo-pb', 'campinense', 'treze fc', 'sousa ec', 'serra branca', 'nacional de patos', 'pombal ec', 'esporte de patos'] },
+        { extId: 77, keywords: ['campeonato alagoano', 'alagoano', 'faf-al', 'federação alagoana', 'federacao alagoana', 'futebol alagoano', 'crb', 'csa', 'asa de arapiraca', 'cse palmeira', 'murici fc', 'coruripe', 'penedense', 'igaci'] },
+        { extId: 616, keywords: ['campeonato potiguar', 'potiguar', 'fnf', 'federação norte-rio-grandense', 'futebol potiguar', 'abc fc', 'américa-rn', 'america-rn', 'potiguar de mossoró', 'santa cruz de natal', 'globo fc', 'baraúnas', 'baraunas', 'força e luz', 'laguna-rn'] },
+        { extId: 630, keywords: ['campeonato mato-grossense', 'campeonato matogrossense', 'matogrossense', 'mato-grossense', 'fmf-mt', 'federação mato-grossense', 'futebol mato-grossense', 'cuiabá ec', 'cuiaba ec', 'luverdense', 'mixto ec', 'operário vg', 'operario vg', 'união rondonópolis', 'uniao rondonopolis', 'primavera-mt', 'nova mutum', 'sport sinop'] },
+        { extId: 623, keywords: ['campeonato sul-mato-grossense', 'sul-mato-grossense', 'sulmatogrossense', 'ffms', 'futebol sul-mato-grossense', 'operário-ms', 'operario-ms', 'dourados ac', 'costa rica-ms', 'corumbaense', 'aquidauanense', 'ivinhema', 'águia negra', 'aguia negra', 'naviraiense'] },
+        { extId: 520, keywords: ['campeonato acreano', 'acreano', 'ffac', 'futebol acreano', 'rio branco-ac', 'independência-ac', 'independencia-ac', 'humaitá-ac', 'humaita-ac', 'galvez ec', 'plácido de castro', 'são francisco-ac', 'vasco-ac', 'adesg'] },
+        { extId: 631, keywords: ['campeonato tocantinense', 'tocantinense', 'ftf', 'futebol tocantinense', 'tocantinópolis', 'tocantinopolis', 'araguaína', 'araguaina', 'capital fc-to', 'união araguainense', 'gurupi ec', 'bela vista-to', 'batalhão fc', 'palmas fr'] },
+        { extId: 522, keywords: ['campeonato amazonense', 'amazonense', 'barezão', 'barezao', 'faf-am', 'federação amazonense', 'futebol amazonense', 'amazonas fc', 'manaus fc', 'manauara ec', 'princesa do solimões', 'nacional-am', 'parintins fc', 'são raimundo-am', 'rpe parintins'] },
+        { extId: 521, keywords: ['campeonato amapaense', 'amapaense', 'amapazão', 'amapazao', 'faf-ap', 'federação amapaense', 'futebol amapaense', 'trem desportivo', 'independente-ap', 'oratório rc', 'ypiranga-ap', 'santos-ap', 'macapá ec'] },
+        { extId: 610, keywords: ['campeonato brasiliense', 'brasiliense', 'candangão', 'candangao', 'ffdf', 'futebol brasiliense', 'candango', 'brasiliense fc', 'gama', 'ceilândia', 'ceilandia', 'capital cf', 'paranoá', 'paranoa', 'real brasília', 'real brasilia', 'sobradinho', 'samambaia fc'] },
+        { extId: 611, keywords: ['campeonato capixaba', 'capixabão', 'capixabao', 'futebol capixaba', 'fes-es', 'federação de futebol do espírito santo', 'rio branco-es', 'desportiva ferroviária', 'vitória-es', 'real noroeste', 'porto vitória', 'nova venécia', 'jaguaré-es', 'vilavelhense'] },
+        { extId: 615, keywords: ['campeonato rondoniense', 'rondoniense', 'ffer', 'futebol rondoniense', 'rondoniense sicoob', 'rondoniense sicredi', 'porto velho ec', 'ji-paraná', 'ji-parana', 'barcelona-ro', 'vilhena ec', 'genus-ro', 'guaporé-ro', 'guapore-ro', 'rolim de moura'] },
+        { extId: 628, keywords: ['campeonato goiano', 'goianão', 'goianao', 'fgf-go', 'federação goiana', 'federacao goiana', 'futebol goiano', 'goiano 1ª divisão', 'goiano 1a divisao', 'vila nova', 'atlético-go', 'atletico-go', 'goiás ec', 'goias ec', 'aparecidense', 'anápolis', 'anapolis', 'crac', 'goianésia', 'goianesia', 'goiatuba', 'jataiense', 'anapolina', 'rio verde', 'abecat'] },
+        { extId: 621, keywords: ['campeonato piauiense', 'piauiense', 'ffp-pi', 'federação de futebol do piauí', 'futebol piauiense', 'altos-pi', 'fluminense-pi', 'river-pi', 'rível-pi', 'parnahyba', 'oeirense', '4 de julho', 'piauí ec', 'atlético piauiense'] },
+        { extId: 606, keywords: ['campeonato paranaense', 'paranaense', 'futebol paranaense', 'fpf-pr', 'athletico-pr', 'coritiba', 'operário-pr', 'operario-pr', 'maringá', 'maringa', 'londrina', 'fc cascavel', 'cianorte', 'azuriz', 'são joseense', 'sao joseense', 'paraná clube', 'parana clube', 'foz do iguaçu', 'foz do iguacu', 'paranavaí', 'paranavai', 'andrews-pr'] },
         { extId: 627, keywords: ['campeonato paraense', 'parazão', 'parazao', 'paraense a1', 'futebol paraense', 'fpf-pa', 're-pa', 'paysandu', 'clube do remo', 'tuna luso', 'castanhal', 'águia de marabá', 'aguia de maraba', 'cametá', 'cameta', 'santa rosa-pa', 'capitão poço', 'capitao poco', 'são raimundo-pa', 'sao raimundo-pa', 'amazônia independente', 'amazonia independente', 'izabelense', 'urumajó', 'urumajo'] },
-        { extId: 608, keywords: ['campeonato maranhense', 'maranhense', 'fmf-ma', 'fmf', 'futebol maranhense', 'iape', 'sampaio corrêa', 'sampaio correa', 'maranhão atlético', 'maranhao atletico', 'moto club', 'imperatriz', 'lago verde', 'luminense', 'olímpia', 'olimpia', 'araioses'] },
-        { extId: 626, keywords: ['campeonato sergipano', 'sergipão', 'sergipao', 'futebol sergipano', 'fsf-se', 'fsf', 'confiança', 'confianca', 'club sportivo sergipe', 'cs sergipe', 'gipão', 'gipao', 'itabaiana', 'lagarto fc', 'falcon fc', 'américa de propriá', 'america de propria', 'américa-se', 'america-se', 'atlético gloriense', 'atletico gloriense', 'gloriense', 'maruinense', 'frei paulistano', 'freipaulistano', 'guarany-se', 'guarany de porto da folha'] },
-        { extId: 607, keywords: ['campeonato roraimense', 'roraimense', 'roraimão', 'roraimao', 'futebol roraimense', 'frf-rr', 'frf', 'estádio canarinho', 'estadio canarinho', 'são raimundo-rr', 'sao raimundo-rr', 'mundão', 'baré', 'bare-rr', 'atlético roraima', 'atletico roraima', 'monte roraima', 'náutico-rr', 'nautico-rr', 'grêmio atlético sampaio', 'gremio atletico sampaio', 'gas-rr', 'associação esportiva real', 'real-rr'] },
-        { extId: 605, keywords: ['campeonato catarinense', 'catarinense'] },
+        { extId: 608, keywords: ['campeonato maranhense', 'maranhense', 'fmf-ma', 'federação maranhense', 'federacao maranhense', 'futebol maranhense', 'iape', 'sampaio corrêa', 'sampaio correa', 'maranhão atlético', 'maranhao atletico', 'moto club', 'imperatriz', 'tuntum', 'pinheiro-ma', 'viana-ma', 'luminense'] },
+        { extId: 626, keywords: ['campeonato sergipano', 'sergipão', 'sergipao', 'futebol sergipano', 'fsf-se', 'federação sergipana', 'confiança', 'confianca', 'club sportivo sergipe', 'cs sergipe', 'gipão', 'gipao', 'itabaiana', 'lagarto fc', 'falcon fc', 'américa de propriá', 'america de propria', 'américa-se', 'america-se', 'atlético gloriense', 'atletico gloriense', 'gloriense', 'maruinense', 'frei paulistano', 'freipaulistano', 'guarany-se', 'guarany de porto da folha'] },
+        { extId: 607, keywords: ['campeonato roraimense', 'roraimense', 'roraimão', 'roraimao', 'futebol roraimense', 'frf-rr', 'federação roraimense', 'estádio canarinho', 'estadio canarinho', 'são raimundo-rr', 'sao raimundo-rr', 'mundão', 'baré', 'bare-rr', 'atlético roraima', 'atletico roraima', 'monte roraima', 'náutico-rr', 'nautico-rr', 'grêmio atlético sampaio', 'gremio atletico sampaio', 'gas-rr', 'associação esportiva real', 'real-rr'] },
         { extId: 612, keywords: ['copa do nordeste', 'nordestão', 'nordestao', 'lampions'] },
         { extId: 73, keywords: ['copa do brasil'] },
       ];
@@ -323,25 +414,42 @@ export class NewsService implements OnModuleInit {
       for (const item of allNews) {
         const fullText = `${item.title || ''} ${item.description || ''}`.toLowerCase();
         const source = (item.source || '').toLowerCase();
+        const extUrl = (item.externalUrl || '').toLowerCase();
+        const isForeignSource = foreignOnlySources.some((fs) => source.includes(fs));
 
         let targetLeagueId: string | null = null;
         let targetTeamId: string | null = null;
 
-        // 1. Prioridade regional: se mencionar explicitamente torneio estadual/regional
-        for (const rule of regionalLeagueRules) {
-          if (rule.keywords.some((kw) => fullText.includes(kw))) {
-            const matchedLeague = leaguesByExtId.get(rule.extId);
-            if (matchedLeague) {
-              targetLeagueId = matchedLeague.id;
-              break;
+        // 0. Prioridade máxima: URL regional direta do ge.globo.com/<uf>/ (exceto futebol feminino)
+        if (!extUrl.includes('futebol-feminino') && !extUrl.includes('copa-do-mundo-feminina')) {
+          for (const geRule of geStateUrlMap) {
+            if (extUrl.includes(geRule.path)) {
+              const matchedLeague = leaguesByExtId.get(geRule.extId);
+              if (matchedLeague) {
+                targetLeagueId = matchedLeague.id;
+                break;
+              }
+            }
+          }
+        }
+
+        // 1. Prioridade regional: se mencionar explicitamente torneio estadual/regional (nunca para fontes estrangeiras)
+        if (!targetLeagueId && !isForeignSource) {
+          for (const rule of regionalLeagueRules) {
+            if (rule.keywords.some((kw) => fullText.includes(kw))) {
+              const matchedLeague = leaguesByExtId.get(rule.extId);
+              if (matchedLeague) {
+                targetLeagueId = matchedLeague.id;
+                break;
+              }
             }
           }
         }
 
         // 2. Se não for regional específico, aplica a separação de Séries A/B e Itália
         if (!targetLeagueId) {
-          const isBrazilianContext = brazilKeywords.some((kw) => fullText.includes(kw));
-          const isSerieBContext = brazilSerieBKeywords.some((kw) => fullText.includes(kw));
+          const isBrazilianContext = !isForeignSource && brazilKeywords.some((kw) => fullText.includes(kw));
+          const isSerieBContext = !isForeignSource && brazilSerieBKeywords.some((kw) => fullText.includes(kw));
           const isItalianContext = italianKeywords.some((kw) => fullText.includes(kw));
 
           if (isBrazilianContext && !isItalianContext) {
@@ -357,11 +465,17 @@ export class NewsService implements OnModuleInit {
           }
         }
 
-        // 3. Se a notícia não tiver time associado, tenta associar time mencionado
-        if (!item.teamId) {
+        // 3. Se a notícia não tiver time associado (e não for fonte estrangeira), associa time evitando nomes ambíguos
+        const ambiguousTeamNames = new Set([
+          'real', 'barcelona', 'porto', 'nacional', 'união', 'uniao', 'américa', 'america',
+          'internacional', 'atlético', 'atletico', 'sport', 'palmas', 'brasil', 'bahia',
+          'sergipe', 'goiás', 'goias', 'amazonas', 'roraima', 'acre', 'capital', 'vitória', 'vitoria',
+        ]);
+        if (!item.teamId && !isForeignSource) {
           for (const team of sortedTeams) {
-            const teamName = team.name.toLowerCase();
-            if (teamName.length > 4) {
+            const teamName = team.name.toLowerCase().trim();
+            if (teamName.length < 4 || ambiguousTeamNames.has(teamName)) continue;
+            if (teamName.length > 5) {
               if (fullText.includes(teamName)) {
                 targetTeamId = team.id;
                 break;
