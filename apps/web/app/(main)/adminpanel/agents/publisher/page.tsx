@@ -49,6 +49,8 @@ export default function NewsPublisherAgentPage() {
   const [selectedLeagueId, setSelectedLeagueId] = useState('');
   const [overrideTitle, setOverrideTitle] = useState('');
   const [overrideDescription, setOverrideDescription] = useState('');
+  const [overrideImageUrl, setOverrideImageUrl] = useState('');
+  const [extractingImage, setExtractingImage] = useState(false);
   const [showAdvanced, setShowAdvanced] = useState(false);
   
   // Rich Push States para Publicação Direta
@@ -671,6 +673,47 @@ export default function NewsPublisherAgentPage() {
     fetchRecentNews();
   }, []);
 
+  const isInvalidExtractedImage = (imgUrl?: string | null): boolean => {
+    if (!imgUrl || !imgUrl.trim()) return true;
+    try {
+      const parsed = new URL(imgUrl.trim());
+      const p = parsed.pathname.toLowerCase();
+      if (!p || p === '/' || /\.(html?|ghtml|xhtml|php|aspx?|jsp)$/i.test(p)) return true;
+      return false;
+    } catch {
+      return true;
+    }
+  };
+
+  const handleExtractImagePreview = async () => {
+    if (!url.trim()) {
+      showToast('error', 'Informe primeiro a URL da notícia para capturar a foto.');
+      return;
+    }
+    setExtractingImage(true);
+    try {
+      const res = await fetch('/api/admin/extract-news', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ url: url.trim() }),
+      });
+      const extracted = await res.json();
+      if (!res.ok) {
+        throw new Error(extracted.error || 'Não foi possível ler os metadados da URL.');
+      }
+      if (extracted.imageUrl) {
+        setOverrideImageUrl(extracted.imageUrl);
+        showToast('success', 'Foto capturada com sucesso!');
+      } else {
+        showToast('error', 'Nenhuma foto válida encontrada nesta URL. Você pode colar a URL da imagem manualmente.');
+      }
+    } catch (err: any) {
+      showToast('error', err.message || 'Erro ao capturar foto da URL.');
+    } finally {
+      setExtractingImage(false);
+    }
+  };
+
   const handlePublish = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!url.trim()) {
@@ -683,21 +726,102 @@ export default function NewsPublisherAgentPage() {
     setSuccessResult(null);
 
     try {
+      // 1. Extração dedicada (prioridade estrita: og:image -> twitter:image -> JSON-LD image -> <img> do artigo)
+      let extracted: {
+        url?: string;
+        title?: string;
+        description?: string;
+        source?: string;
+        imageUrl?: string | null;
+      } | null = null;
+
+      try {
+        const extractRes = await fetch('/api/admin/extract-news', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ url: url.trim() }),
+        });
+        if (extractRes.ok) {
+          extracted = await extractRes.json();
+        }
+      } catch (extractErr) {
+        console.warn('Extração dedicada indisponível, seguindo com fluxo padrão:', extractErr);
+      }
+
+      const verifiedImageUrl = overrideImageUrl.trim() || extracted?.imageUrl || null;
+
+      // 2. Publica via endpoint existente (preservando auto-classificação de liga/time e upsert)
       const res = await fetch(`${API_URL}/news/publish-from-url`, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({
           url: url.trim(),
           leagueId: selectedLeagueId || undefined,
-          overrideTitle: overrideTitle.trim() || undefined,
-          overrideDescription: overrideDescription.trim() || undefined,
+          overrideTitle: overrideTitle.trim() || extracted?.title || undefined,
+          overrideDescription: overrideDescription.trim() || extracted?.description || undefined,
         }),
       });
 
-      const data = await res.json();
+      let data: any = null;
+      if (res.ok) {
+        data = await res.json();
 
-      if (!res.ok) {
-        throw new Error(data.message || 'Falha ao extrair e publicar a notícia.');
+        // 3. Corrige a foto salva se a extração dedicada/manual encontrou imagem válida diferente da retornada
+        if (data?.id) {
+          const currentImgInvalid = isInvalidExtractedImage(data.imageUrl);
+          if (verifiedImageUrl && verifiedImageUrl !== data.imageUrl) {
+            try {
+              const patchRes = await fetch(`${API_URL}/news/${data.id}`, {
+                method: 'PUT',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({ imageUrl: verifiedImageUrl }),
+              });
+              if (patchRes.ok) {
+                data = { ...data, imageUrl: verifiedImageUrl };
+              }
+            } catch (patchErr) {
+              console.warn('Falha ao atualizar foto da notícia:', patchErr);
+            }
+          } else if (!verifiedImageUrl && currentImgInvalid && data.imageUrl) {
+            try {
+              const clearRes = await fetch(`${API_URL}/news/${data.id}`, {
+                method: 'PUT',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({ imageUrl: null }),
+              });
+              if (clearRes.ok) {
+                data = { ...data, imageUrl: null };
+              }
+            } catch {
+              // Silencioso
+            }
+          }
+        }
+      } else {
+        // Fallback caso o portal bloqueie o IP do backend mas apps/web tenha conseguido ler a matéria
+        const fallbackTitle = overrideTitle.trim() || extracted?.title || '';
+        if (fallbackTitle) {
+          const fallbackRes = await fetch(`${API_URL}/news`, {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({
+              title: fallbackTitle,
+              description: overrideDescription.trim() || extracted?.description || '',
+              source: extracted?.source || new URL(url.trim()).hostname.replace(/^www\./, ''),
+              imageUrl: verifiedImageUrl,
+              externalUrl: url.trim(),
+              leagueId: selectedLeagueId || undefined,
+            }),
+          });
+          if (!fallbackRes.ok) {
+            const errBody = await fallbackRes.json().catch(() => ({}));
+            throw new Error(errBody.message || 'Falha ao extrair e publicar a notícia.');
+          }
+          data = await fallbackRes.json();
+        } else {
+          const errBody = await res.json().catch(() => ({}));
+          throw new Error(errBody.message || 'Falha ao extrair e publicar a notícia.');
+        }
       }
 
       setSuccessResult(data);
@@ -745,6 +869,7 @@ export default function NewsPublisherAgentPage() {
       setUrl('');
       setOverrideTitle('');
       setOverrideDescription('');
+      setOverrideImageUrl('');
       setCustomPushTitle('');
       setCustomPushBody('');
       fetchRecentNews();
@@ -940,7 +1065,7 @@ export default function NewsPublisherAgentPage() {
                   onClick={() => setShowAdvanced(!showAdvanced)}
                   className="text-xs text-emerald-400/90 hover:text-emerald-300 flex items-center gap-1 font-medium transition-colors"
                 >
-                  {showAdvanced ? '- Ocultar Edição Manual de Manchete/Lead' : '+ Personalizar Manchete / Lead (Opcional)'}
+                  {showAdvanced ? '- Ocultar Edição Manual de Manchete/Lead/Foto' : '+ Personalizar Manchete / Lead / Foto (Opcional)'}
                 </button>
               </div>
 
@@ -969,6 +1094,47 @@ export default function NewsPublisherAgentPage() {
                       placeholder="Deixe em branco para extrair automaticamente"
                       className="w-full bg-white/5 border border-white/10 rounded-lg px-3 py-2 text-white placeholder-white/30 text-xs focus:outline-none focus:border-emerald-500"
                     />
+                  </div>
+                  <div>
+                    <div className="flex items-center justify-between mb-1">
+                      <label className="block text-xs font-medium text-white/70">
+                        URL da Foto / Capa (Opcional)
+                      </label>
+                      <button
+                        type="button"
+                        onClick={handleExtractImagePreview}
+                        disabled={extractingImage || !url.trim()}
+                        className="text-[11px] text-emerald-400 hover:text-emerald-300 disabled:opacity-40 disabled:cursor-not-allowed font-medium flex items-center gap-1 transition-colors"
+                      >
+                        {extractingImage ? (
+                          <>
+                            <Loader2 className="w-3 h-3 animate-spin" />
+                            Capturando...
+                          </>
+                        ) : (
+                          <>
+                            <ImageIcon className="w-3 h-3" />
+                            Capturar Foto da URL
+                          </>
+                        )}
+                      </button>
+                    </div>
+                    <input
+                      type="url"
+                      value={overrideImageUrl}
+                      onChange={(e) => setOverrideImageUrl(e.target.value)}
+                      placeholder="Deixe em branco para capturar automaticamente (og:image / capa da matéria)"
+                      className="w-full bg-white/5 border border-white/10 rounded-lg px-3 py-2 text-white placeholder-white/30 text-xs focus:outline-none focus:border-emerald-500"
+                    />
+                    {overrideImageUrl.trim() && (
+                      <div className="mt-2 rounded-lg overflow-hidden border border-white/10 bg-black/40">
+                        <img
+                          src={overrideImageUrl.trim()}
+                          alt="Prévia da capa"
+                          className="w-full h-32 object-cover"
+                        />
+                      </div>
+                    )}
                   </div>
                 </div>
               )}
@@ -1084,7 +1250,7 @@ export default function NewsPublisherAgentPage() {
               <PushSimulator
                 title={customPushTitle || overrideTitle || "📰 Manchete da Notícia em Destaque"}
                 body={customPushBody || overrideDescription || "Lead da matéria com resumo curto atraindo o torcedor para o aplicativo..."}
-                imageUrl={successResult?.imageUrl || "https://images.unsplash.com/photo-1508098682722-e99c43a406b2?w=800&auto=format&fit=crop&q=80"}
+                imageUrl={overrideImageUrl.trim() || successResult?.imageUrl || "https://images.unsplash.com/photo-1508098682722-e99c43a406b2?w=800&auto=format&fit=crop&q=80"}
                 appName={getAppNameForLeague(selectedLeagueId)}
                 timeAgo="Agora"
               />
