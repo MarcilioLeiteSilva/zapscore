@@ -103,7 +103,15 @@ export function RadarQueuePanel({
   // Ações por item na fila
   const [busyItemId, setBusyItemId] = useState<string | null>(null);
   const [collapsedCompetitions, setCollapsedCompetitions] = useState<Record<string, boolean>>({});
+  const [cycleProgress, setCycleProgress] = useState<{
+    done: number;
+    total: number;
+    added: number;
+    currentLabel: string;
+    mode: 'auto' | 'manual';
+  } | null>(null);
   const autoScanTriggeredRef = useRef(false);
+  const cancelCycleRef = useRef(false);
 
   const loadSourcesAndQueue = async () => {
     try {
@@ -127,6 +135,89 @@ export function RadarQueuePanel({
     }
   };
 
+  const runSourcesInBatches = async (
+    targetList: RadarSource[],
+    opts: { autoOnly: boolean; force: boolean; mode: 'auto' | 'manual' },
+  ) => {
+    if (targetList.length === 0) return { totalAdded: 0, ranCount: 0, firstError: '' };
+
+    cancelCycleRef.current = false;
+    const BATCH_SIZE = 3;
+    let done = 0;
+    let totalAdded = 0;
+    let firstError = '';
+
+    setCycleProgress({
+      done: 0,
+      total: targetList.length,
+      added: 0,
+      currentLabel: targetList.slice(0, BATCH_SIZE).map((s) => s.name).join(', '),
+      mode: opts.mode,
+    });
+
+    for (let i = 0; i < targetList.length; i += BATCH_SIZE) {
+      if (cancelCycleRef.current) break;
+      const batch = targetList.slice(i, i + BATCH_SIZE);
+
+      setCycleProgress({
+        done,
+        total: targetList.length,
+        added: totalAdded,
+        currentLabel: batch.map((s) => s.name).join(', '),
+        mode: opts.mode,
+      });
+
+      const batchResults = await Promise.all(
+        batch.map(async (src) => {
+          try {
+            const res = await fetch('/api/admin/publisher-radar/cycle', {
+              method: 'POST',
+              headers: { 'Content-Type': 'application/json' },
+              body: JSON.stringify({
+                sourceId: src.id,
+                autoOnly: opts.autoOnly,
+                force: opts.force,
+              }),
+            });
+            const data = await res.json().catch(() => ({}));
+            if (!res.ok) {
+              return { added: 0, error: data.error || `HTTP ${res.status}` };
+            }
+            const errItem = Array.isArray(data.details)
+              ? data.details.find((d: any) => d.error)
+              : null;
+            return {
+              added: Number(data.addedCount) || 0,
+              error: errItem?.error ? `${src.name}: ${errItem.error}` : '',
+            };
+          } catch (err: any) {
+            return { added: 0, error: `${src.name}: ${err?.message || 'Erro de rede'}` };
+          }
+        }),
+      );
+
+      for (const r of batchResults) {
+        totalAdded += r.added;
+        if (!firstError && r.error) firstError = r.error;
+      }
+
+      done += batch.length;
+      setCycleProgress({
+        done,
+        total: targetList.length,
+        added: totalAdded,
+        currentLabel: batch.map((s) => s.name).join(', '),
+        mode: opts.mode,
+      });
+
+      // Atualiza fila ao vivo a cada lote concluído
+      await loadSourcesAndQueue();
+    }
+
+    setCycleProgress(null);
+    return { totalAdded, ranCount: done, firstError };
+  };
+
   useEffect(() => {
     let active = true;
     (async () => {
@@ -134,27 +225,25 @@ export function RadarQueuePanel({
       if (!active || autoScanTriggeredRef.current) return;
 
       const todayBrt = getTodayBrtClient();
-      const needsDailyAutoScan = loadedSources.some(
+      const pendingAutoSources = loadedSources.filter(
         (s) => s.active !== false && s.last_run_date !== todayBrt,
       );
 
-      if (needsDailyAutoScan) {
+      if (pendingAutoSources.length > 0) {
         autoScanTriggeredRef.current = true;
         setAutoScanRunning(true);
         try {
-          const res = await fetch('/api/admin/publisher-radar/cycle', {
-            method: 'POST',
-            headers: { 'Content-Type': 'application/json' },
-            body: JSON.stringify({ autoOnly: true, force: false }),
+          const { totalAdded } = await runSourcesInBatches(pendingAutoSources, {
+            autoOnly: true,
+            force: false,
+            mode: 'auto',
           });
-          const data = await res.json().catch(() => ({}));
-          if (res.ok && data.addedCount > 0) {
+          if (active && totalAdded > 0) {
             showToast(
               'success',
-              `Varredura automática diária concluída: ${data.addedCount} notícia(s) adicionada(s) à fila!`,
+              `Varredura automática diária concluída: ${totalAdded} notícia(s) adicionada(s) à fila!`,
             );
           }
-          await loadSourcesAndQueue();
         } catch (err) {
           console.warn('Erro na varredura automática diária:', err);
         } finally {
@@ -165,47 +254,69 @@ export function RadarQueuePanel({
 
     return () => {
       active = false;
+      cancelCycleRef.current = true;
     };
   }, []);
 
   const handleRunCycle = async (sourceId?: string) => {
     if (sourceId) {
       setRunningSourceId(sourceId);
-    } else {
-      setRunningCycle(true);
+      try {
+        const res = await fetch('/api/admin/publisher-radar/cycle', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({
+            sourceId,
+            autoOnly: false,
+            force: true,
+          }),
+        });
+        const data = await res.json();
+        if (!res.ok) {
+          throw new Error(data.error || 'Falha ao executar ciclo de varredura.');
+        }
+
+        await loadSourcesAndQueue();
+
+        const errDetails = Array.isArray(data.details)
+          ? data.details.filter((d: any) => d.error)
+          : [];
+
+        if (data.addedCount > 0) {
+          showToast('success', `${data.addedCount} nova(s) notícia(s) capturada(s)!`);
+        } else if (errDetails.length > 0) {
+          showToast(
+            'error',
+            `Nenhuma notícia capturada. Falha em ${errDetails[0].sourceName}: ${errDetails[0].error}`,
+          );
+        } else {
+          showToast('success', 'Nenhuma notícia nova além das já listadas/publicadas.');
+        }
+      } catch (err: any) {
+        showToast('error', err.message || 'Erro ao rodar ciclo do radar.');
+      } finally {
+        setRunningSourceId(null);
+      }
+      return;
     }
 
+    const activeSources = sources.filter((s) => s.active !== false);
+    if (activeSources.length === 0) return;
+
+    setRunningCycle(true);
     try {
-      const res = await fetch('/api/admin/publisher-radar/cycle', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({
-          sourceId: sourceId || undefined,
-          autoOnly: false,
-          force: true,
-        }),
+      const { totalAdded, ranCount, firstError } = await runSourcesInBatches(activeSources, {
+        autoOnly: false,
+        force: true,
+        mode: 'manual',
       });
-      const data = await res.json();
-      if (!res.ok) {
-        throw new Error(data.error || 'Falha ao executar ciclo de varredura.');
-      }
 
-      await loadSourcesAndQueue();
-
-      const errDetails = Array.isArray(data.details)
-        ? data.details.filter((d: any) => d.error)
-        : [];
-
-      if (data.addedCount > 0) {
-        showToast(
-          'success',
-          `Ciclo concluído: ${data.addedCount} nova(s) notícia(s) capturada(s) em ${data.ranSources} fonte(s)!`,
-        );
-      } else if (errDetails.length > 0) {
-        showToast(
-          'error',
-          `Nenhuma nova notícia capturada. Falha em ${errDetails[0].sourceName}: ${errDetails[0].error}`,
-        );
+      if (cancelCycleRef.current) {
+        showToast('success', `Ciclo interrompido em ${ranCount}/${activeSources.length} fonte(s) (${totalAdded} capturada(s)).`);
+      } else if (totalAdded > 0) {
+        showToast('success', `Ciclo concluído: ${totalAdded} nova(s) notícia(s) em ${ranCount} fonte(s)!`);
+      } else if (firstError) {
+        showToast('error', `Nenhuma nova notícia capturada. ${firstError}`);
       } else {
         showToast('success', 'Ciclo concluído: nenhuma notícia nova além das já listadas/publicadas.');
       }
@@ -213,7 +324,6 @@ export function RadarQueuePanel({
       showToast('error', err.message || 'Erro ao rodar ciclo do radar.');
     } finally {
       setRunningCycle(false);
-      setRunningSourceId(null);
     }
   };
 
@@ -499,7 +609,7 @@ export function RadarQueuePanel({
           <button
             type="button"
             onClick={() => handleRunCycle()}
-            disabled={runningCycle || activeSourcesCount === 0}
+            disabled={runningCycle || autoScanRunning || activeSourcesCount === 0}
             className="px-4 py-2 rounded-xl bg-gradient-to-r from-emerald-600 to-teal-500 hover:from-emerald-500 hover:to-teal-400 text-white text-xs font-bold flex items-center gap-1.5 shadow-lg shadow-emerald-500/20 transition-all disabled:opacity-40 disabled:cursor-not-allowed cursor-pointer"
           >
             {runningCycle ? (
@@ -516,6 +626,44 @@ export function RadarQueuePanel({
           </button>
         </div>
       </div>
+
+      {/* Barra de Progresso ao Vivo em Lotes (evita timeout com 40+ fontes) */}
+      {cycleProgress && (
+        <div className="p-3.5 rounded-xl bg-emerald-500/10 border border-emerald-500/25 space-y-2">
+          <div className="flex items-center justify-between gap-3 text-xs">
+            <div className="flex items-center gap-2 min-w-0">
+              <Loader2 className="w-4 h-4 animate-spin text-emerald-400 flex-shrink-0" />
+              <span className="font-bold text-white truncate">
+                {cycleProgress.mode === 'auto' ? 'Varredura automática do dia' : 'Ciclo em andamento'}:{' '}
+                {cycleProgress.done}/{cycleProgress.total} fontes
+              </span>
+              <span className="text-[11px] font-mono text-emerald-300 flex-shrink-0">
+                (+{cycleProgress.added} novas)
+              </span>
+            </div>
+            <button
+              type="button"
+              onClick={() => {
+                cancelCycleRef.current = true;
+              }}
+              className="px-2.5 py-1 rounded-lg bg-white/10 hover:bg-red-500/20 text-white/80 hover:text-red-300 text-[11px] font-bold flex-shrink-0 cursor-pointer transition-colors"
+            >
+              Parar
+            </button>
+          </div>
+          <div className="w-full h-2 rounded-full bg-black/40 overflow-hidden">
+            <div
+              className="h-full bg-gradient-to-r from-emerald-500 to-teal-400 transition-all duration-300"
+              style={{
+                width: `${Math.max(4, Math.round((cycleProgress.done / Math.max(1, cycleProgress.total)) * 100))}%`,
+              }}
+            />
+          </div>
+          <p className="text-[11px] text-white/55 truncate">
+            Lote atual: {cycleProgress.currentLabel}
+          </p>
+        </div>
+      )}
 
       {/* Painel Retrátil: Cadastro e Gestão de Fontes do Publicador */}
       {(showSourcesPanel || (!loadingData && sources.length === 0)) && (
