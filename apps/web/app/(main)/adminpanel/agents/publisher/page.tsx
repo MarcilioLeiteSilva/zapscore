@@ -25,6 +25,7 @@ import {
   ChevronDown
 } from 'lucide-react';
 import { PushSimulator } from '../push/components/PushSimulator';
+import { RadarQueuePanel } from './components/RadarQueuePanel';
 
 interface League {
   id: string;
@@ -1469,6 +1470,18 @@ export default function NewsPublisherAgentPage() {
           </div>
         </div>
       </div>
+
+      {/* Radar Semi-Automático por Competição (PocketBase multiapkagent) */}
+      <RadarQueuePanel
+        leagues={leagues}
+        getLeagueDisplayName={getLeagueDisplayName}
+        resolveLeagueInfo={resolveLeagueInfo}
+        onPublished={(newsRecord) => {
+          setSuccessResult(newsRecord);
+          fetchRecentNews();
+        }}
+        showToast={showToast}
+      />
 
       {/* Modal de Confirmação e Disparo de Rich Push com Simulador */}
       {pushModalItem && (
