@@ -124,9 +124,42 @@ export class NewsService implements OnModuleInit {
         { token: 'fed amazonense', allowedStates: [522] },
       ];
 
+      // Clubes estaduais cujos nomes são palavras comuns, estádios ou cidades de outros estados
+      const homonymStateTeams = [
+        'independência', 'independencia', 'independente', 'confiança', 'confianca',
+        'brasília', 'brasilia', 'maracanã', 'maracana', 'horizonte', 'floresta',
+        'barra', 'altos', 'decisão', 'decisao', 'river', 'palmeira', 'pantanal',
+        'real', 'barcelona', 'porto', 'central', 'capital', 'trem', 'união', 'uniao',
+        'nacional', 'santa catarina', 'piauí', 'piaui', 'maranhão', 'maranhao',
+        'sergipe', 'amazonas', 'roraima', 'acre', 'palmas', 'globo', 'asa', 'agro', 'north',
+      ];
+      // Marcadores explícitos exigidos quando a notícia entra num estadual apenas por clube homônimo
+      const stateContextMarkers: Record<number, string[]> = {
+        520: ['acreano', 'acre', 'rio branco-ac', 'ffac', 'independência-ac', 'independencia-ac', 'galvez', 'humaitá', 'humaita', 'plácido de castro', 'adesg', 'ac24horas'],
+        626: ['sergipano', 'sergipão', 'sergipao', 'sergipe', 'aracaju', 'fsf-se', 'confiança-se', 'confianca-se', 'dragão do bairro', 'itabaiana', 'lagarto fc', 'falcon fc'],
+        610: ['candangão', 'candangao', 'brasiliense', 'ffdf', 'distrito federal', 'ceilândia', 'ceilandia', 'gama', 'paranoá', 'paranoa', 'real brasília', 'samambaia', 'distrito do esporte'],
+        609: ['cearense', 'ceará', 'ceara', 'fortaleza', 'fcf-ce', 'maracanã-ce', 'maracana-ce', 'horizonte fc', 'floresta ec', 'iguatu', 'ferroviário-ce', 'meu vozão', 'sou fortaleza'],
+        604: ['catarinense', 'santa catarina', 'florianópolis', 'balneário camboriú', 'barra fc', 'avaí', 'avai', 'figueirense', 'chapecoense', 'criciúma', 'brusque', 'joinville', 'polidoro'],
+        621: ['piauiense', 'piauí', 'piaui', 'teresina', 'altos-pi', 'river-pi', 'fluminense-pi', 'parnahyba', 'oeirense', '4 de julho', 'ffp-pi'],
+        622: ['pernambucano', 'pernambuco', 'recife', 'fpf-pe', 'decisão-pe', 'decisao-pe', 'sertânia', 'sport recife', 'náutico', 'nautico', 'santa cruz', 'retrô', 'retro', 'ne45', 'portal ne9'],
+        623: ['sul-mato-grossense', 'sulmatogrossense', 'mato grosso do sul', 'campo grande', 'ffms', 'operário-ms', 'dourados', 'costa rica-ms', 'corumbaense', 'ivinhema', 'ge ms'],
+        616: ['potiguar', 'rio grande do norte', 'natal-rn', 'mossoró', 'fnf', 'abc fc', 'américa-rn', 'america-rn', 'globo fc', 'baraúnas'],
+        608: ['maranhense', 'maranhão', 'maranhao', 'são luís', 'sampaio corrêa', 'moto club', 'imperatriz', 'imirante'],
+        607: ['roraimense', 'roraima', 'boa vista', 'canarinho', 'frf-rr', 'são raimundo-rr', 'baré', 'monte roraima', 'folha bv'],
+        615: ['rondoniense', 'rondônia', 'rondonia', 'porto velho', 'ffer', 'ji-paraná', 'vilhena', 'genus', 'guaporé'],
+        521: ['amapaense', 'amapá', 'amapa', 'macapá', 'faf-ap', 'trem desportivo', 'oratório', 'independente-ap'],
+        522: ['amazonense', 'amazonas', 'manaus', 'barezão', 'faf-am', 'manauara', 'princesa do solimões', 'a crítica', 'fed amazonense'],
+        631: ['tocantinense', 'tocantins', 'palmas', 'ftf', 'tocantinópolis', 'araguaína', 'gurupi'],
+        630: ['mato-grossense', 'matogrossense', 'mato grosso', 'cuiabá', 'cuiaba', 'luverdense', 'mixto', 'operário vg', 'união rondonópolis'],
+        77: ['alagoano', 'alagoas', 'maceió', 'arapiraca', 'crb', 'csa', 'asa de arapiraca', 'murici', 'coruripe'],
+        611: ['capixaba', 'espírito santo', 'vitória-es', 'desportiva ferroviária', 'rio branco-es', 'real noroeste', 'porto vitória', 'futebol capixaba', 'fes'],
+      };
+
       const filtered = news.filter((item) => {
         const text = `${item.title || ''} ${item.description || ''}`.toLowerCase();
         const source = (item.source || '').toLowerCase();
+        const itemLeagueExtId = item.league?.externalId ?? null;
+        const teamNameNorm = (item.team?.name || '').toLowerCase().trim();
 
         // 1. Bloqueia fontes estrangeiras em ligas/estaduais brasileiros
         if (foreignOnlySources.some((fs) => source.includes(fs))) {
@@ -141,6 +174,20 @@ export class NewsService implements OnModuleInit {
           for (const rule of stateLockedSources) {
             if (source.includes(rule.token) && !rule.allowedStates.includes(resolvedExtId)) {
               return false;
+            }
+          }
+
+          // 3b. Bloqueia falsos positivos por clubes homônimos / palavras comuns (ex.: Independência-AC vs Arena Independência do América-MG)
+          if (itemLeagueExtId !== resolvedExtId && teamNameNorm) {
+            const isHomonymTeam = homonymStateTeams.some(
+              (ht) => teamNameNorm === ht || teamNameNorm.startsWith(`${ht} `) || teamNameNorm.startsWith(`${ht}-`),
+            );
+            if (isHomonymTeam) {
+              const markers = stateContextMarkers[resolvedExtId] || [];
+              const hasStateContext = markers.some((mk) => text.includes(mk) || source.includes(mk));
+              if (!hasStateContext) {
+                return false;
+              }
             }
           }
         }
@@ -470,6 +517,10 @@ export class NewsService implements OnModuleInit {
           'real', 'barcelona', 'porto', 'nacional', 'união', 'uniao', 'américa', 'america',
           'internacional', 'atlético', 'atletico', 'sport', 'palmas', 'brasil', 'bahia',
           'sergipe', 'goiás', 'goias', 'amazonas', 'roraima', 'acre', 'capital', 'vitória', 'vitoria',
+          'independência', 'independencia', 'independente', 'confiança', 'confianca', 'confiança s.a.f.',
+          'brasília', 'brasilia', 'maracanã', 'maracana', 'horizonte', 'floresta', 'barra', 'altos',
+          'decisão', 'decisao', 'river', 'palmeira', 'pantanal', 'central', 'trem', 'santa catarina',
+          'piauí', 'piaui', 'maranhão', 'maranhao', 'globo', 'asa', 'agro', 'north',
         ]);
         if (!item.teamId && !isForeignSource) {
           for (const team of sortedTeams) {
