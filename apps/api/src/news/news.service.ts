@@ -151,7 +151,7 @@ export class NewsService implements OnModuleInit {
         522: ['amazonense', 'amazonas', 'manaus', 'barezão', 'faf-am', 'manauara', 'princesa do solimões', 'a crítica', 'fed amazonense'],
         631: ['tocantinense', 'tocantins', 'palmas', 'ftf', 'tocantinópolis', 'araguaína', 'gurupi'],
         630: ['mato-grossense', 'matogrossense', 'mato grosso', 'cuiabá', 'cuiaba', 'luverdense', 'mixto', 'operário vg', 'união rondonópolis'],
-        77: ['alagoano', 'alagoas', 'maceió', 'arapiraca', 'crb', 'csa', 'asa de arapiraca', 'murici', 'coruripe'],
+        77: ['alagoano', 'alagoas', 'maceió', 'arapiraca', 'crb', 'csa', 'asa de arapiraca', 'murici', 'coruripe', 'penedense', 'cruzeiro-al', 'cruzeiro de arapiraca', 'sporting fc', 'teotônio vilela', 'faf'],
         611: ['capixaba', 'espírito santo', 'vitória-es', 'desportiva ferroviária', 'rio branco-es', 'real noroeste', 'porto vitória', 'futebol capixaba', 'fes'],
       };
 
@@ -401,7 +401,7 @@ export class NewsService implements OnModuleInit {
         { extId: 602, keywords: ['campeonato baiano', 'baianão', 'baianao', 'fbf', 'futebol baiano', 'ec bahia', 'ec vitória', 'ec vitoria', 'juazeirense', 'jacuipense', 'atlético de alagoinhas', 'atletico de alagoinhas', 'jequié', 'jequie', 'barcelona de ilhéus', 'barcelona de ilheus', 'porto-ba', 'colo-colo-ba'] },
         { extId: 604, keywords: ['campeonato catarinense', 'catarinense', 'fcf-sc', 'federação catarinense', 'federacao catarinense', 'futebol catarinense', 'avaí', 'avai', 'figueirense', 'chapecoense', 'criciúma', 'criciuma', 'brusque fc', 'joinville', 'barra fc', 'marcílio dias', 'marcilio dias', 'concórdia', 'concordia', 'hercílio luz', 'hercilio luz', 'santa catarina clube'] },
         { extId: 603, keywords: ['campeonato paraibano', 'paraibano', 'fpf-pb', 'federação paraibana', 'federacao paraibana', 'futebol paraibano', 'botafogo-pb', 'campinense', 'treze fc', 'sousa ec', 'serra branca', 'nacional de patos', 'pombal ec', 'esporte de patos'] },
-        { extId: 77, keywords: ['campeonato alagoano', 'alagoano', 'faf-al', 'federação alagoana', 'federacao alagoana', 'futebol alagoano', 'crb', 'csa', 'asa de arapiraca', 'cse palmeira', 'murici fc', 'coruripe', 'penedense', 'igaci'] },
+        { extId: 77, keywords: ['campeonato alagoano', 'alagoano', 'faf-al', 'federação alagoana', 'federacao alagoana', 'futebol alagoano', 'crb', 'csa', 'asa de arapiraca', 'murici sc', 'murici fc', 'aa coruripe', 'coruripe', 'penedense', 'cruzeiro-al', 'cruzeiro de arapiraca', 'sporting fc', 'sporting de teotônio', 'teotônio vilela', 'estádio rei pelé'] },
         { extId: 616, keywords: ['campeonato potiguar', 'potiguar', 'fnf', 'federação norte-rio-grandense', 'futebol potiguar', 'abc fc', 'américa-rn', 'america-rn', 'potiguar de mossoró', 'santa cruz de natal', 'globo fc', 'baraúnas', 'baraunas', 'força e luz', 'laguna-rn'] },
         { extId: 630, keywords: ['campeonato mato-grossense', 'campeonato matogrossense', 'matogrossense', 'mato-grossense', 'fmf-mt', 'federação mato-grossense', 'futebol mato-grossense', 'cuiabá ec', 'cuiaba ec', 'luverdense', 'mixto ec', 'operário vg', 'operario vg', 'união rondonópolis', 'uniao rondonopolis', 'primavera-mt', 'nova mutum', 'sport sinop'] },
         { extId: 623, keywords: ['campeonato sul-mato-grossense', 'sul-mato-grossense', 'sulmatogrossense', 'ffms', 'futebol sul-mato-grossense', 'operário-ms', 'operario-ms', 'dourados ac', 'costa rica-ms', 'corumbaense', 'aquidauanense', 'ivinhema', 'águia negra', 'aguia negra', 'naviraiense'] },

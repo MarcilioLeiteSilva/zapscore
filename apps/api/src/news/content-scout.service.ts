@@ -316,6 +316,15 @@ export class ContentScoutService {
         'monte roraima', 'náutico-rr', 'nautico-rr', 'grêmio atlético sampaio', 'gremio atletico sampaio', 'gas-rr',
         'associação esportiva real', 'real-rr'
       ]
+    },
+    77: {
+      name: 'Campeonato Alagoano',
+      country: 'Brasil',
+      keywords: [
+        'campeonato alagoano', 'alagoano', 'futebol alagoano', 'faf-al', 'federação alagoana', 'rei pelé',
+        'crb', 'csa', 'asa de arapiraca', 'murici sc', 'murici fc', 'penedense', 'coruripe', 'aa coruripe',
+        'cruzeiro-al', 'cruzeiro de arapiraca', 'sporting fc', 'sporting de teotônio', 'teotônio vilela'
+      ]
     }
   };
 
