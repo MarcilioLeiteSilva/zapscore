@@ -102,7 +102,7 @@ export function RadarQueuePanel({
 
   // Ações por item na fila
   const [busyItemId, setBusyItemId] = useState<string | null>(null);
-  const [collapsedCompetitions, setCollapsedCompetitions] = useState<Record<string, boolean>>({});
+  const [expandedCompetition, setExpandedCompetition] = useState<string | null>(null);
   const [cycleProgress, setCycleProgress] = useState<{
     done: number;
     total: number;
@@ -830,7 +830,7 @@ export function RadarQueuePanel({
       ) : (
         <div className="space-y-3">
           {groupedCompetitions.map((group) => {
-            const isCollapsed = Boolean(collapsedCompetitions[group.leagueId]);
+            const isCollapsed = expandedCompetition !== group.leagueId;
             return (
               <div
                 key={group.leagueId}
@@ -839,10 +839,9 @@ export function RadarQueuePanel({
                 <button
                   type="button"
                   onClick={() =>
-                    setCollapsedCompetitions((prev) => ({
-                      ...prev,
-                      [group.leagueId]: !prev[group.leagueId],
-                    }))
+                    setExpandedCompetition((prev) =>
+                      prev === group.leagueId ? null : group.leagueId
+                    )
                   }
                   className="w-full px-4 py-3 flex items-center justify-between bg-white/[0.02] hover:bg-white/[0.04] transition-colors cursor-pointer"
                 >
