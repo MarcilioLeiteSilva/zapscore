@@ -176,8 +176,129 @@ export class NotificationsService {
       dataPayload: dto.dataPayload || { app_slug: target.slug },
     };
 
+    const BATCH_SIZE = 25;
+    const MAX_CONCURRENCY = 5;
+    const REQUEST_TIMEOUT_MS = 45000;
+
+    // 1. Sondagem leve (mode: 'count' sem body -> seguro em PBs antigos, que retornam 400 sem enviar push)
+    let supportsShards = false;
+    let totalCount = -1;
     try {
-      const response = await axios.post(`${target.url}/api/broadcast-push`, payload, { timeout: 15000 });
+      const probeRes = await axios.post(
+        `${target.url}/api/broadcast-push`,
+        { appSlug: target.slug, mode: 'count' },
+        { timeout: 8000 },
+      );
+      if (probeRes.data && probeRes.data.supportsShards === true) {
+        supportsShards = true;
+        totalCount = Number(probeRes.data.totalSubscribers ?? 0);
+      }
+    } catch {
+      // Fallback automático para chamada única (PB sem suporte a shards)
+      supportsShards = false;
+    }
+
+    if (supportsShards && totalCount === 0) {
+      return {
+        success: true,
+        target: target.name,
+        appSlug: target.slug,
+        details: {
+          success: true,
+          appSlug: target.slug,
+          totalSubscribers: 0,
+          sentCount: 0,
+          failedCount: 0,
+          message: `Nenhum assinante ativo cadastrado para o app ${target.slug}`,
+        },
+      };
+    }
+
+    // 2. Disparo em lotes paralelos determinísticos quando a base excede 1 lote
+    if (supportsShards && totalCount > BATCH_SIZE) {
+      const shardTotal = Math.ceil(totalCount / BATCH_SIZE);
+      this.logger.log(
+        `📦 [${target.name}] ${target.slug}: ${totalCount} assinantes → disparando em ${shardTotal} shards paralelos (concorrência ${MAX_CONCURRENCY})`,
+      );
+
+      let totalSubscribers = 0;
+      let sentCount = 0;
+      let failedCount = 0;
+      const shardErrors: string[] = [];
+
+      for (let start = 0; start < shardTotal; start += MAX_CONCURRENCY) {
+        const batchIndices: number[] = [];
+        for (let idx = start; idx < Math.min(start + MAX_CONCURRENCY, shardTotal); idx++) {
+          batchIndices.push(idx);
+        }
+
+        const results = await Promise.all(
+          batchIndices.map(async (shardIndex) => {
+            try {
+              const res = await axios.post(
+                `${target.url}/api/broadcast-push`,
+                { ...payload, shardIndex, shardTotal },
+                { timeout: REQUEST_TIMEOUT_MS },
+              );
+              return { ok: true as const, shardIndex, data: res.data };
+            } catch (err: any) {
+              const msg = err?.response?.data?.error || err?.message || 'Erro desconhecido';
+              return { ok: false as const, shardIndex, error: String(msg) };
+            }
+          }),
+        );
+
+        for (const r of results) {
+          if (r.ok && r.data && r.data.success !== false) {
+            totalSubscribers += Number(r.data.totalSubscribers ?? 0);
+            sentCount += Number(r.data.sentCount ?? 0);
+            failedCount += Number(r.data.failedCount ?? 0);
+          } else {
+            const errMsg = r.ok ? (r.data?.error || 'Falha no shard') : r.error;
+            shardErrors.push(`shard ${r.shardIndex}/${shardTotal}: ${errMsg}`);
+          }
+        }
+      }
+
+      if (sentCount === 0 && shardErrors.length > 0 && failedCount === 0) {
+        this.logger.error(
+          `❌ Todos os shards falharam no ${target.name} (${target.slug}): ${shardErrors[0]}`,
+        );
+        return {
+          success: false,
+          target: target.name,
+          appSlug: target.slug,
+          error: shardErrors[0],
+        };
+      }
+
+      if (shardErrors.length > 0) {
+        this.logger.warn(
+          `⚠️ [${target.name}] ${target.slug}: concluído com ${shardErrors.length} shard(s) com erro (${shardErrors.join(' | ')})`,
+        );
+      }
+
+      return {
+        success: true,
+        target: target.name,
+        appSlug: target.slug,
+        details: {
+          success: true,
+          appSlug: target.slug,
+          totalSubscribers: totalSubscribers || totalCount,
+          sentCount,
+          failedCount,
+          shardTotal,
+          ...(shardErrors.length > 0 ? { shardErrors } : {}),
+        },
+      };
+    }
+
+    // 3. Chamada única (base <= 25 assinantes ou PB sem suporte a shards)
+    try {
+      const response = await axios.post(`${target.url}/api/broadcast-push`, payload, {
+        timeout: REQUEST_TIMEOUT_MS,
+      });
       return {
         success: true,
         target: target.name,
