@@ -325,6 +325,15 @@ export class ContentScoutService {
         'crb', 'csa', 'asa de arapiraca', 'murici sc', 'murici fc', 'penedense', 'coruripe', 'aa coruripe',
         'cruzeiro-al', 'cruzeiro de arapiraca', 'sporting fc', 'sporting de teotônio', 'teotônio vilela'
       ]
+    },
+    603: {
+      name: 'Campeonato Paraibano',
+      country: 'Brasil',
+      keywords: [
+        'campeonato paraibano', 'paraibano', 'futebol paraibano', 'fpf-pb', 'federação paraibana', 'almeidão', 'amigão',
+        'botafogo-pb', 'campinense', 'treze fc', 'sousa ec', 'serra branca', 'nacional de patos', 'esporte de patos',
+        'atlético-pb', 'atlético cajazeirense', 'cruzeiro-pb', 'cruzeiro de itaporanga', 'santa rita-pb', 'atlético santa rita'
+      ]
     }
   };
 
