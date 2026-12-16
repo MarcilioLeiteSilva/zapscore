@@ -767,36 +767,33 @@ export default function NewsPublisherAgentPage() {
       if (res.ok) {
         data = await res.json();
 
-        // 3. Corrige a foto salva se a extração dedicada/manual encontrou imagem válida diferente da retornada
+        // 3. Promove imediatamente para PUBLICADA (visível nos apps) + corrige foto se necessário
         if (data?.id) {
           const currentImgInvalid = isInvalidExtractedImage(data.imageUrl);
+          const patchBody: Record<string, any> = {
+            status: 'published',
+            isDraft: false,
+          };
           if (verifiedImageUrl && verifiedImageUrl !== data.imageUrl) {
-            try {
-              const patchRes = await fetch(`${API_URL}/news/${data.id}`, {
-                method: 'PUT',
-                headers: { 'Content-Type': 'application/json' },
-                body: JSON.stringify({ imageUrl: verifiedImageUrl }),
-              });
-              if (patchRes.ok) {
-                data = { ...data, imageUrl: verifiedImageUrl };
-              }
-            } catch (patchErr) {
-              console.warn('Falha ao atualizar foto da notícia:', patchErr);
-            }
+            patchBody.imageUrl = verifiedImageUrl;
           } else if (!verifiedImageUrl && currentImgInvalid && data.imageUrl) {
-            try {
-              const clearRes = await fetch(`${API_URL}/news/${data.id}`, {
-                method: 'PUT',
-                headers: { 'Content-Type': 'application/json' },
-                body: JSON.stringify({ imageUrl: null }),
-              });
-              if (clearRes.ok) {
-                data = { ...data, imageUrl: null };
-              }
-            } catch {
-              // Silencioso
-            }
+            patchBody.imageUrl = null;
           }
+
+          const promoteRes = await fetch(`${API_URL}/news/${data.id}`, {
+            method: 'PUT',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify(patchBody),
+          });
+          if (!promoteRes.ok) {
+            throw new Error('Notícia salva como rascunho, mas falhou ao liberar como Publicada. Push cancelado.');
+          }
+          data = {
+            ...data,
+            ...(patchBody.imageUrl !== undefined ? { imageUrl: patchBody.imageUrl } : {}),
+            status: 'published',
+            isDraft: false,
+          };
         }
       } else {
         // Fallback caso o portal bloqueie o IP do backend mas apps/web tenha conseguido ler a matéria
@@ -812,6 +809,8 @@ export default function NewsPublisherAgentPage() {
               imageUrl: verifiedImageUrl,
               externalUrl: url.trim(),
               leagueId: selectedLeagueId || undefined,
+              status: 'published',
+              isDraft: false,
             }),
           });
           if (!fallbackRes.ok) {
@@ -819,6 +818,14 @@ export default function NewsPublisherAgentPage() {
             throw new Error(errBody.message || 'Falha ao extrair e publicar a notícia.');
           }
           data = await fallbackRes.json();
+          if (data?.id) {
+            await fetch(`${API_URL}/news/${data.id}`, {
+              method: 'PUT',
+              headers: { 'Content-Type': 'application/json' },
+              body: JSON.stringify({ status: 'published', isDraft: false }),
+            });
+            data = { ...data, status: 'published', isDraft: false };
+          }
         } else {
           const errBody = await res.json().catch(() => ({}));
           throw new Error(errBody.message || 'Falha ao extrair e publicar a notícia.');

@@ -101,16 +101,6 @@ export async function POST(req: NextRequest) {
 
       if (pubRes.ok) {
         publishedRecord = await pubRes.json();
-        if (publishedRecord?.id && item.image_url && publishedRecord.imageUrl !== item.image_url) {
-          const patchRes = await fetch(`${API_URL}/news/${publishedRecord.id}`, {
-            method: 'PUT',
-            headers: { 'Content-Type': 'application/json' },
-            body: JSON.stringify({ imageUrl: item.image_url }),
-          });
-          if (patchRes.ok) {
-            publishedRecord = { ...publishedRecord, imageUrl: item.image_url };
-          }
-        }
       } else {
         const fallbackRes = await fetch(`${API_URL}/news`, {
           method: 'POST',
@@ -122,6 +112,8 @@ export async function POST(req: NextRequest) {
             imageUrl: item.image_url || null,
             externalUrl: item.url,
             leagueId: item.league_id || undefined,
+            status: 'published',
+            isDraft: false,
           }),
         });
         if (!fallbackRes.ok) {
@@ -143,6 +135,58 @@ export async function POST(req: NextRequest) {
         imageUrl: item.image_url,
         externalUrl: item.url,
         leagueId: item.league_id,
+      };
+    }
+
+    // GARANTIA OBRIGATÓRIA DO AGENTE PUBLICADOR:
+    // Promove a notícia de Rascunho para PUBLICADA (visível nos apps) ANTES de qualquer Push.
+    if (!publishedNewsId) {
+      return NextResponse.json(
+        { error: 'ID da notícia não retornado pela API. Push cancelado para evitar link quebrado.' },
+        { status: 502 },
+      );
+    }
+
+    const publishPatchBody: Record<string, any> = {
+      status: 'published',
+      isDraft: false,
+    };
+    if (item.image_url && publishedRecord?.imageUrl !== item.image_url) {
+      publishPatchBody.imageUrl = item.image_url;
+    }
+
+    const promoteRes = await fetch(`${API_URL}/news/${encodeURIComponent(publishedNewsId)}`, {
+      method: 'PUT',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify(publishPatchBody),
+    });
+
+    if (!promoteRes.ok) {
+      const promoteErr = await promoteRes.json().catch(() => ({}));
+      return NextResponse.json(
+        {
+          error:
+            promoteErr?.message ||
+            `Falha ao liberar notícia #${publishedNewsId} como Publicada (HTTP ${promoteRes.status}). Push cancelado.`,
+        },
+        { status: 502 },
+      );
+    }
+
+    const promotedRecord = await promoteRes.json().catch(() => null);
+    if (promotedRecord && typeof promotedRecord === 'object') {
+      publishedRecord = {
+        ...publishedRecord,
+        ...promotedRecord,
+        status: 'published',
+        isDraft: false,
+      };
+    } else {
+      publishedRecord = {
+        ...publishedRecord,
+        ...(publishPatchBody.imageUrl ? { imageUrl: publishPatchBody.imageUrl } : {}),
+        status: 'published',
+        isDraft: false,
       };
     }
 
