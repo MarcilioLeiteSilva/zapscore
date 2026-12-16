@@ -1,3 +1,5 @@
+import crypto from 'crypto';
+
 const API_URL = 'https://zapscore-zapscore-api.gtalg3.easypanel.host';
 
 const PB_URL =
@@ -43,8 +45,30 @@ export interface PublisherQueueRecord {
   status: 'pending' | 'published' | 'dismissed';
   cycle_date: string;
   published_news_id: string;
+  content_hash?: string;
+  push_code?: string;
+  push_status?: 'none' | 'sent' | 'failed' | '';
+  push_sent_at?: string;
+  push_sent_count?: number;
+  push_failed_count?: number;
+  push_total_subscribers?: number;
+  push_target?: string;
+  push_error?: string;
   created?: string;
   updated?: string;
+}
+
+export function computeContentHash(rawUrl: string): string {
+  const canon = canonicalizeArticleUrl(rawUrl);
+  const digest = crypto.createHash('sha256').update(canon).digest('hex').slice(0, 8).toUpperCase();
+  return `N-${digest}`;
+}
+
+export function buildPushCode(leagueExternalId: number | string | undefined, contentHash: string): string {
+  const day = getTodayBrt().replace(/-/g, '');
+  const hashPart = contentHash.replace(/^N-/, '').slice(0, 6).toUpperCase();
+  const lid = leagueExternalId ? String(leagueExternalId) : '0';
+  return `PUSH-${day}-${lid}-${hashPart}`;
 }
 
 let cachedPbToken: string | null = null;
@@ -145,9 +169,28 @@ export async function listPublisherSources(): Promise<PublisherSourceRecord[]> {
 export async function listPendingQueue(): Promise<PublisherQueueRecord[]> {
   const filter = encodeURIComponent('status="pending"');
   const data = await pbRequest<{ items: PublisherQueueRecord[] }>(
-    `/api/collections/publisher_queue/records?perPage=200&sort=-created&filter=${filter}`,
+    `/api/collections/publisher_queue/records?perPage=500&sort=-created&filter=${filter}`,
   );
-  return data.items || [];
+  return (data.items || []).map((item) => ({
+    ...item,
+    content_hash: item.content_hash || computeContentHash(item.url),
+    push_status: item.push_status || 'none',
+  }));
+}
+
+export async function listRadarQueueWithTodayHistory(): Promise<PublisherQueueRecord[]> {
+  const todayBrt = getTodayBrt();
+  const filter = encodeURIComponent(
+    `status="pending" || (status="published" && (cycle_date="${todayBrt}" || push_sent_at~"${todayBrt}" || updated>="${todayBrt} 00:00:00"))`,
+  );
+  const data = await pbRequest<{ items: PublisherQueueRecord[] }>(
+    `/api/collections/publisher_queue/records?perPage=500&sort=-created&filter=${filter}`,
+  );
+  return (data.items || []).map((item) => ({
+    ...item,
+    content_hash: item.content_hash || computeContentHash(item.url),
+    push_status: item.push_status || 'none',
+  }));
 }
 
 async function listAllQueueRecords(): Promise<PublisherQueueRecord[]> {
@@ -725,6 +768,8 @@ export async function runRadarCycle(options: {
               status: 'pending',
               cycle_date: todayBrt,
               published_news_id: '',
+              content_hash: computeContentHash(canonFinal),
+              push_status: 'none',
             }),
           });
 

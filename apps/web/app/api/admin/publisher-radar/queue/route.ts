@@ -1,10 +1,43 @@
 import { NextRequest, NextResponse } from 'next/server';
-import { listPendingQueue, pbRequest } from '@/lib/publisher-radar';
+import {
+  listPendingQueue,
+  listRadarQueueWithTodayHistory,
+  pbRequest,
+} from '@/lib/publisher-radar';
 
-export async function GET() {
+export async function GET(req: NextRequest) {
   try {
-    const items = await listPendingQueue();
-    return NextResponse.json({ items });
+    const includeToday = req.nextUrl.searchParams.get('includeTodayPublished') === '1';
+    const items = includeToday
+      ? await listRadarQueueWithTodayHistory()
+      : await listPendingQueue();
+
+    const metrics = {
+      pending: 0,
+      publishedToday: 0,
+      pushSent: 0,
+      pushFailed: 0,
+      totalDelivered: 0,
+      totalFailedDeliveries: 0,
+    };
+
+    for (const item of items) {
+      if (item.status === 'pending') {
+        metrics.pending++;
+      } else if (item.status === 'published') {
+        metrics.publishedToday++;
+        if (item.push_status === 'sent') {
+          metrics.pushSent++;
+          metrics.totalDelivered += Number(item.push_sent_count || 0);
+          metrics.totalFailedDeliveries += Number(item.push_failed_count || 0);
+        } else if (item.push_status === 'failed') {
+          metrics.pushFailed++;
+          metrics.totalFailedDeliveries += Number(item.push_failed_count || 0);
+        }
+      }
+    }
+
+    return NextResponse.json({ items, metrics });
   } catch (err: any) {
     return NextResponse.json(
       { error: err?.message || 'Erro ao carregar fila do Publicador.' },
